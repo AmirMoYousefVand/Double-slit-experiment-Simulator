@@ -59,6 +59,10 @@ excludes = [
     "PySide6",
     "pytest",
     "IPython",
+    "torch",
+    "torchvision",
+    "cv2",
+    "paddle",
     "setuptools",
 ]
 

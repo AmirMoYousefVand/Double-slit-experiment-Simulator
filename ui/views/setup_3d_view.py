@@ -24,6 +24,7 @@ from utils.localization import LocalizationService, RLM
 from utils.font_manager import FontManager
 from utils.color_utils import ColorUtils
 from physics.particle_types import ParticleCategory
+from ui.views.screen_texture import ScreenTexture
 
 class Setup3DView(ctk.CTkFrame):
     """
@@ -57,6 +58,8 @@ class Setup3DView(ctk.CTkFrame):
         self.base_ylim = (-20.0, 20.0)
         self.base_zlim = (-15.0, 15.0)
 
+        self._pending_scene = None
+        self._hit_artist = None
         self._create_widgets()
 
     def _create_widgets(self):
@@ -183,6 +186,28 @@ class Setup3DView(ctk.CTkFrame):
 
         # Connect interactive mouse scroll wheel zoom
         self.canvas.mpl_connect("scroll_event", self._on_scroll_zoom)
+        self.canvas.mpl_connect("button_press_event", self._start_camera_drag)
+        self.canvas.mpl_connect("button_release_event", self._end_camera_drag)
+        self.bind("<Map>", lambda event: self.flush_scene())
+
+    def _start_camera_drag(self, event):
+        if event.inaxes == self.ax and event.button in (1, 2, 3):
+            self._camera_dragging = True
+            self.ax.set_axis_off()
+
+    def _end_camera_drag(self, event):
+        if getattr(self, '_camera_dragging', False):
+            self._camera_dragging = False
+            self.ax.set_axis_on()
+            self._update_telemetry()
+            self.canvas.draw_idle()
+
+    def flush_scene(self):
+        """Build the latest scene on demand for display and export."""
+        if self._pending_scene is not None:
+            scene, self._pending_scene = self._pending_scene, None
+            self._last_scene = scene
+            self._draw_scene(**scene)
 
     # ==========================================================================
     # Interactive Zoom & Camera Navigation
@@ -236,7 +261,11 @@ class Setup3DView(ctk.CTkFrame):
         elev = self.ax.elev
         azim = self.ax.azim
         self.telemetry_label.configure(
-            text=f"Elev: {elev:.0f}° | Azim: {azim:.0f}° | Zoom: {self.zoom_level:.1f}x"
+            text=(
+                f"ارتفاع {elev:.0f}°   سمت {azim:.0f}°   بزرگ‌نمایی {self.zoom_level:.1f}×"
+                if LocalizationService.is_persian()
+                else f"Elev: {elev:.0f}° | Azim: {azim:.0f}° | Zoom: {self.zoom_level:.1f}×"
+            )
         )
 
     # Camera Presets
@@ -281,6 +310,10 @@ class Setup3DView(ctk.CTkFrame):
                 text=LocalizationService.get(key),
                 font=FontManager.get_persian_font(10, "bold") if is_fa else FontManager.get_number_font(10, "bold")
             )
+        if self._pending_scene is None and hasattr(self, "_last_scene"):
+            self._pending_scene = self._last_scene
+        if self.winfo_ismapped():
+            self.flush_scene()
         self.btn_zoom_in.configure(
             text="+ زوم" if is_fa else "+ Zoom",
             font=FontManager.get_persian_font(10, "bold") if is_fa else FontManager.get_number_font(10, "bold")
@@ -330,7 +363,16 @@ class Setup3DView(ctk.CTkFrame):
         self.slab_thickness_um = slab_thickness_um
         self.slab_refractive_index = slab_refractive_index
         self.slab_slit = slab_slit
+        self._pending_scene = {key: value for key, value in locals().items() if key != "self"}
+        if self.winfo_ismapped():
+            self.flush_scene()
 
+    def _draw_scene(
+        self, wavelength_nm, slit_distance_mm, slit_width_mm, screen_distance_m,
+        which_way_active, intensity_1d, y_grid_m, base_rgb, particle_category,
+        is_quantum, quantum_hits_y, quantum_hits_z, pre_barrier_enabled,
+        slab_enabled, slab_thickness_um, slab_refractive_index, slab_slit
+    ):
         # Preserve current user camera angle and zoom
         curr_elev = self.ax.elev if hasattr(self.ax, "elev") else self.default_elev
         curr_azim = self.ax.azim if hasattr(self.ax, "azim") else self.default_azim
@@ -502,12 +544,9 @@ class Setup3DView(ctk.CTkFrame):
         # ----------------------------------------------------------------------
         # 3. 3D Detector Screen with Surface Fringes (at X = L) - High Resolution Vectorized
         # ----------------------------------------------------------------------
-        grid_res_y = 240
-        grid_res_z = 36
-        y_scr = np.linspace(-y_span_mm, y_span_mm, grid_res_y)
-        z_scr = np.linspace(-z_span_mm, z_span_mm, grid_res_z)
-        Y_mesh, Z_mesh = np.meshgrid(y_scr, z_scr)
-        X_mesh = np.full_like(Y_mesh, L)
+        # Project a single raster texture instead of depth-sorting a mesh.
+        y_scr = np.linspace(-y_span_mm, y_span_mm, 480)
+        z_scr = np.linspace(z_span_mm, -z_span_mm, 64)
 
         y_grid_mm = y_grid_m * 1000.0
         if len(y_grid_mm) and abs(y_grid_mm[-1]) >= y_span_mm:
@@ -524,20 +563,10 @@ class Setup3DView(ctk.CTkFrame):
         if max_i > 0:
             i_interp /= max_i
 
-        r_f = base_rgb[0] / 255.0
-        g_f = base_rgb[1] / 255.0
-        b_f = base_rgb[2] / 255.0
-
         z_envelope = np.exp(-0.5 * (z_scr / (z_span_mm * 0.45)) ** 2)
         intensity_2d = np.outer(z_envelope, i_interp)
-
-        fringe_colors = np.empty((grid_res_z, grid_res_y, 4), dtype=np.float32)
-        fringe_colors[..., 0] = np.clip(intensity_2d * r_f, 0.0, 1.0)
-        fringe_colors[..., 1] = np.clip(intensity_2d * g_f, 0.0, 1.0)
-        fringe_colors[..., 2] = np.clip(intensity_2d * b_f, 0.0, 1.0)
-        fringe_colors[..., 3] = np.clip(intensity_2d * 0.95 + 0.15, 0.15, 1.0)
-
-        self.ax.plot_surface(X_mesh, Y_mesh, Z_mesh, facecolors=fringe_colors, shade=False, antialiased=False, rstride=1, cstride=1, zorder=3)
+        rgb = np.uint8(np.clip(intensity_2d[..., None] * np.asarray(base_rgb), 0, 255))
+        self.ax.add_collection3d(ScreenTexture(L, y_span_mm, z_span_mm, rgb))
 
         # Screen frame outline
         scr_edge_x = [L, L, L, L, L]
@@ -547,21 +576,13 @@ class Setup3DView(ctk.CTkFrame):
         scr_title = f"SCREEN (L={L:.2f}m)" if not is_fa else LocalizationService.reshape_text(f"پرده (L={L:.2f}m)")
         self.ax.text(L, 0, z_span_mm + 1.5, scr_title, color="#94A3B8", fontsize=7, weight="bold", ha="center", fontproperties=FontManager.get_mpl_persian_prop(7) if is_fa else FontManager.get_mpl_number_prop(7))
 
-        # In Quantum Mode: Render 3D phosphor impact points
-        if is_quantum and quantum_hits_y is not None and len(quantum_hits_y) > 0:
-            sample_n = min(len(quantum_hits_y), 400)
-            half_grid_m = abs(y_grid_m[-1]) if len(y_grid_m) else 1.0
-            if half_grid_m * 1000.0 >= y_span_mm:
-                sub_y = np.array(quantum_hits_y[-sample_n:]) * 1000.0
-            else:
-                # Sub-mm screen: stretch hits across the visible apparatus screen
-                sub_y = np.clip(
-                    np.array(quantum_hits_y[-sample_n:]) / max(half_grid_m, 1e-30) * y_span_mm,
-                    -y_span_mm, y_span_mm
-                )
-            sub_z = np.array(quantum_hits_z[-sample_n:]) * 1000.0
-            sub_x = np.full(sample_n, L)
-            self.ax.scatter(sub_x, sub_y, sub_z, color=laser_hex, s=4.0, alpha=0.8, zorder=5)
+        self._hit_artist = None
+        if is_quantum:
+            self._hit_artist = self.ax.scatter(
+                [], [], [], zdir="x", color=laser_hex, s=4.0, alpha=0.8, depthshade=False,
+            )
+            self._hit_half_grid_m = abs(y_grid_m[-1]) if len(y_grid_m) else 1.0
+            self.show_quantum_hits(quantum_hits_y, quantum_hits_z)
 
         # ----------------------------------------------------------------------
         # 4. 3D Ray Trajectories (r1, r2 to screen center)
@@ -589,4 +610,17 @@ class Setup3DView(ctk.CTkFrame):
         # Restore user camera angle
         self.ax.view_init(elev=curr_elev, azim=curr_azim)
         self._update_telemetry()
+        self.canvas.draw_idle()
+
+    def show_quantum_hits(self, hits_y, hits_z):
+        """Update impact markers without rebuilding the optical geometry."""
+        if self._hit_artist is None:
+            return
+        y = np.asarray(hits_y[-400:] if hits_y is not None else []) * 1000
+        z = np.asarray(hits_z[-400:] if hits_z is not None else []) * 1000
+        half_width = self.base_ylim[1]
+        if self._hit_half_grid_m * 1000 < half_width:
+            y = np.clip(y * half_width / max(self._hit_half_grid_m * 1000, 1e-30), -half_width, half_width)
+        self._hit_artist.set_offsets(np.column_stack((y, z)))
+        self._hit_artist.set_3d_properties(np.full(len(y), self.screen_distance_m), "x")
         self.canvas.draw_idle()

@@ -74,11 +74,12 @@ class Screen2DView(ctk.CTkFrame):
 
         self.info_label = ctk.CTkLabel(
             self.header_frame,
-            text="Continuous Field",
+            text="میدان پیوسته" if LocalizationService.current_language() == "fa" else "Continuous field",
             font=FontManager.get_number_font(11),
             text_color="#9E9E9E"
         )
         self.info_label.pack(side="left" if is_fa else "right", padx=10)
+        self._refresh_info()
 
         # Main Canvas for screen display
         self.canvas = tk.Canvas(
@@ -201,9 +202,9 @@ class Screen2DView(ctk.CTkFrame):
         self.canvas.create_image(0, 0, anchor="nw", image=self.tk_image)
         self._draw_ruler(span_m=span_y_m)
 
-        self.info_label.configure(
-            text=f"Classical Field | Span: ±{format_length(span_y_m / 2.0)}"
-        )
+        self._screen_info = "classical", span_y_m, 0
+        self._refresh_info()
+
 
     def add_quantum_hits(
         self,
@@ -248,17 +249,10 @@ class Screen2DView(ctk.CTkFrame):
 
         # Add intensity to hit pixels and immediate neighbors (3x3 kernel for phosphor dot glow)
         spot_intensity = 42.0  # Brightness gain per particle impact
-        for x, y in zip(px_valid, py_valid):
-            # Center pixel
-            self.quantum_buffer[y, x, 0] += spot_intensity * r_glow
-            self.quantum_buffer[y, x, 1] += spot_intensity * g_glow
-            self.quantum_buffer[y, x, 2] += spot_intensity * b_glow
-
-            # 4-connected cross glow
-            self.quantum_buffer[y - 1, x, :] += spot_intensity * 0.3 * np.array([r_glow, g_glow, b_glow])
-            self.quantum_buffer[y + 1, x, :] += spot_intensity * 0.3 * np.array([r_glow, g_glow, b_glow])
-            self.quantum_buffer[y, x - 1, :] += spot_intensity * 0.3 * np.array([r_glow, g_glow, b_glow])
-            self.quantum_buffer[y, x + 1, :] += spot_intensity * 0.3 * np.array([r_glow, g_glow, b_glow])
+        glow = spot_intensity * np.array([r_glow, g_glow, b_glow])
+        np.add.at(self.quantum_buffer, (py_valid, px_valid), glow)
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            np.add.at(self.quantum_buffer, (py_valid + dy, px_valid + dx), glow * 0.3)
 
         # Clip buffer to 255 and render
         clipped = np.clip(self.quantum_buffer, 0.0, 255.0).astype(np.uint8)
@@ -269,15 +263,33 @@ class Screen2DView(ctk.CTkFrame):
         self.canvas.create_image(0, 0, anchor="nw", image=self.tk_image)
         self._draw_ruler(span_m=span_y_m)
 
-        self.info_label.configure(
-            text=f"Quantum Impacts: {total_hits:,} | Span: ±{format_length(span_y_m / 2.0)}"
-        )
+        self._screen_info = "quantum", span_y_m, total_hits
+        self._refresh_info()
+
 
     def clear_quantum_screen(self):
         """Resets the quantum phosphor accumulation buffer to complete black."""
         self.quantum_buffer.fill(0.0)
         self._render_blank()
-        self.info_label.configure(text="Detector Screen Cleared")
+        self._screen_info = "clear", 0, 0
+        self._refresh_info()
+
+    def _refresh_info(self):
+        mode, span, total = getattr(self, "_screen_info", ("continuous", 0, 0))
+        fa = LocalizationService.current_language() == "fa"
+        names = {
+            "classical": ("Classical field", "میدان کلاسیکی"),
+            "quantum": (f"Quantum impacts: {total:,}", f"برخوردهای کوانتومی: {total:,}"),
+            "clear": ("Detector screen cleared", "پردهٔ آشکارساز پاک شد"),
+            "continuous": ("Continuous field", "میدان پیوسته"),
+        }
+        text = names[mode][fa]
+        if span:
+            text += ("   گسترهٔ " if fa else "   Span ") + f"±{format_length(span / 2.0)}"
+        self.info_label.configure(
+            text=text, font=FontManager.get_persian_font(10) if fa else FontManager.get_number_font(10),
+        )
+
 
     def refresh_language(self):
         """Updates labels and fonts on language switch."""
@@ -288,3 +300,4 @@ class Screen2DView(ctk.CTkFrame):
         )
         self.title_label.pack(side="right" if is_fa else "left", padx=5)
         self.info_label.pack(side="left" if is_fa else "right", padx=10)
+        self._refresh_info()

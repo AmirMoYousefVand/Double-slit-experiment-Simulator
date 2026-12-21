@@ -575,6 +575,8 @@ class MainWindow(ctk.CTk):
             active = self.tabview.get()
         except Exception:
             return
+        if active == "tab_3d" and self.mode == "quantum":
+            self._update_3d_hits()
         tab_hist_title = LocalizationService.get("tab_history")
         tab_guide_title = LocalizationService.get("tab_guide")
         if hasattr(self, "history_view"):
@@ -715,6 +717,8 @@ class MainWindow(ctk.CTk):
 
     def _on_quantum_reset(self):
         self.quantum_engine.reset_hits()
+        self._last_3d_hit_count = 0
+        self._update_3d_hits()
         self.screen_2d_view.clear_quantum_screen()
         self.profile_1d_view.clear_quantum_data()
         self.metrics_panel.update_metrics(
@@ -728,7 +732,13 @@ class MainWindow(ctk.CTk):
     def _schedule_animation_tick(self):
         """Maintains smooth ~60 FPS event loop without blocking Tkinter."""
         self._animation_tick()
-        self.after(ANIMATION_INTERVAL_MS, self._schedule_animation_tick)
+        self._animation_job = self.after(ANIMATION_INTERVAL_MS, self._schedule_animation_tick)
+
+    def destroy(self):
+        if getattr(self, "_animation_job", None):
+            self.after_cancel(self._animation_job)
+            self._animation_job = None
+        super().destroy()
 
     def _animation_tick(self):
         if self.mode == "quantum" and self.is_quantum_running:
@@ -759,6 +769,11 @@ class MainWindow(ctk.CTk):
             total_hits=total_hits
         )
 
+        if self.tabview.get() == "tab_3d":
+            if total_hits - getattr(self, "_last_3d_hit_count", 0) >= 20 or not self.is_quantum_running:
+                self._last_3d_hit_count = total_hits
+                self._update_3d_hits()
+
         # Update 1D Histogram
         particle_hex = ColorUtils.get_particle_hex(cat, wl_nm)
         self.profile_1d_view.update_quantum_histogram(
@@ -787,6 +802,9 @@ class MainWindow(ctk.CTk):
     # ==========================================================================
     # Language & Appearance Toggles
     # ==========================================================================
+    def _update_3d_hits(self):
+        self.setup_3d_view.show_quantum_hits(self.quantum_engine.hits_y, self.quantum_engine.hits_z)
+
     def _toggle_language(self):
         new_lang = LocalizationService.toggle_language()
         is_fa = new_lang == "fa"
@@ -1107,6 +1125,8 @@ class MainWindow(ctk.CTk):
 
         if active_tab in ("tab_3d", tab_3d_title):
             # Export 3D Figure
+            self.setup_3d_view.flush_scene()
+            self._update_3d_hits()
             result = ExportService.export_figure(filepath=filepath, figure=self.setup_3d_view.fig, dpi=300)
         elif active_tab in ("tab_2d", tab_2d_title):
             # Export 2D Screen with millimeter ruler
@@ -1224,6 +1244,8 @@ class MainWindow(ctk.CTk):
 
         which_way = self.quantum_engine.which_way_active if self.mode == "quantum" else False
 
+        self.setup_3d_view.flush_scene()
+        self._update_3d_hits()
         result = ExportService.export_all_in_one_zip(
             filepath=filepath,
             y_grid_m=self.y_grid_m,

@@ -150,12 +150,18 @@ class SetupSchematicView(ctk.CTkFrame):
         self.path_diff_label.pack(side="left" if is_fa else "right", padx=10)
         self._redraw_schematic()
 
+    def destroy(self):
+        if getattr(self, "_wave_job", None):
+            self.after_cancel(self._wave_job)
+            self._wave_job = None
+        super().destroy()
+
     def _start_wave_animation(self):
         """Advances wave phase for expanding wavefronts."""
         if self.anim_running:
             self.wave_phase = (self.wave_phase + 1.2) % 32.0
             self._redraw_schematic()
-            self.after(50, self._start_wave_animation)
+            self._wave_job = self.after(50, self._start_wave_animation)
 
     def _redraw_schematic(self):
         """Draws the complete laboratory setup with geometric annotations."""
