@@ -45,6 +45,7 @@ from ui.components.metrics_panel import MetricsPanel
 from ui.views.screen_2d_view import Screen2DView
 from ui.views.profile_1d_view import Profile1DView
 from ui.views.setup_schematic_view import SetupSchematicView
+from ui.lab_style import LabTabView, ACTION, EDGE, HOVER, INK, NIGHT, PANEL, brand_mark, decorate_button, register_identity, spectral_strip, style_tabs, tone_header
 from ui.views.setup_3d_view import Setup3DView
 from ui.views.calculations_view import CalculationsView
 from ui.views.history_view import HistoryView
@@ -102,7 +103,8 @@ class MainWindow(ctk.CTk):
         y = max(0, (sh - 70 - target_h) // 2)
         self.geometry(f"{target_w}x{target_h}+{x}+{y}")
         self.minsize(WINDOW_MIN_WIDTH, WINDOW_MIN_HEIGHT)
-        self._set_window_icon()
+        register_identity(self, "CFU.Optics.YoungDoubleSlit")
+        self.configure(fg_color=NIGHT)
 
         # Simulation Mode: "classical" or "quantum"
         self.mode = "classical"
@@ -138,6 +140,8 @@ class MainWindow(ctk.CTk):
 
         # Build UI layout
         self._build_layout()
+        self._orient_workspace()
+        self.bind("<Configure>", self._header_resize, add="+")
 
         # Initial calculation & rendering across all views
         self._recalculate_classical_field()
@@ -171,16 +175,20 @@ class MainWindow(ctk.CTk):
         # 1. Top Navigation & Header Bar
         # ======================================================================
         self.top_bar = ctk.CTkFrame(self, height=52, corner_radius=0, fg_color="#18181B")
-        self.top_bar.grid(row=0, column=0, columnspan=2, sticky="ew")
+        tone_header(self.top_bar)
+        self.top_bar.grid(row=0, column=0, columnspan=2, sticky="ew", padx=8, pady=(8, 0))
         self.top_bar.grid_columnconfigure(1, weight=1)
 
         # App Title & Subtitle
-        title_box = ctk.CTkFrame(self.top_bar, fg_color="transparent")
+        title_box = self.title_box = ctk.CTkFrame(self.top_bar, fg_color="transparent")
         title_box.grid(row=0, column=0, padx=16, pady=6, sticky="w")
 
+        self.brand_icon = ctk.CTkLabel(title_box, text="", image=brand_mark(34))
+        self.brand_icon.pack(side="right" if is_fa else "left", padx=8, pady=1)
         self.main_title_label = ctk.CTkLabel(
             title_box,
             text=LocalizationService.get("app_title"),
+            text_color=INK,
             font=FontManager.get_persian_font(15, "bold") if is_fa else FontManager.get_number_font(15, "bold")
         )
         self.main_title_label.pack(anchor="w")
@@ -192,9 +200,11 @@ class MainWindow(ctk.CTk):
             text_color="#9CA3AF"
         )
         self.subtitle_label.pack(anchor="w")
+        self.spectral_rule = ctk.CTkLabel(title_box, text="", image=spectral_strip(), height=3)
+        self.spectral_rule.pack(anchor="w", pady=(5, 2))
 
         # Mode Selector (Classical vs Quantum)
-        mode_box = ctk.CTkFrame(self.top_bar, fg_color="transparent")
+        mode_box = self.mode_box = ctk.CTkFrame(self.top_bar, fg_color="transparent")
         mode_box.grid(row=0, column=1, padx=20, pady=8)
 
         self.mode_selector = ctk.CTkSegmentedButton(
@@ -211,7 +221,7 @@ class MainWindow(ctk.CTk):
         self.mode_selector.pack()
 
         # Actions (Language switch, Theme, Fullscreen, Theater, Web Deck)
-        actions_box = ctk.CTkFrame(self.top_bar, fg_color="transparent")
+        actions_box = self.actions_box = ctk.CTkFrame(self.top_bar, fg_color="transparent")
         actions_box.grid(row=0, column=2, padx=16, pady=8, sticky="e")
 
         self.btn_web = ctk.CTkButton(
@@ -283,7 +293,7 @@ class MainWindow(ctk.CTk):
         # ======================================================================
         # 2. Left Control Panels
         # ======================================================================
-        self.left_frame = ctk.CTkFrame(self, width=350, corner_radius=0, fg_color="#121214")
+        self.left_frame = ctk.CTkFrame(self, width=350, corner_radius=0, fg_color=PANEL)
         self.left_frame.grid(row=1, column=0, sticky="nsew")
         self.left_frame.grid_rowconfigure(0, weight=1)
         self.left_frame.grid_columnconfigure(0, weight=1)
@@ -322,7 +332,7 @@ class MainWindow(ctk.CTk):
 
         # Tabview for Multi-Views (command runs AFTER the internal tab-switch,
         # so button clicks keep working — never override _segmented_button command)
-        self.tabview = ctk.CTkTabview(self.right_frame, command=self._on_tab_changed)
+        self.tabview = LabTabView(self.right_frame, command=self._on_tab_changed)
         self.tabview.grid(row=0, column=0, sticky="nsew")
 
         self.tab_2d = self.tabview.add("tab_2d")
@@ -349,7 +359,9 @@ class MainWindow(ctk.CTk):
         # Populate Tab 3: Setup Schematic View (2D Wave Propagation)
         self.tab_sch.grid_columnconfigure(0, weight=1)
         self.tab_sch.grid_rowconfigure(0, weight=1)
-        self.setup_schematic_view = SetupSchematicView(self.tab_sch)
+        self.setup_schematic_view = SetupSchematicView(
+            self.tab_sch, on_adjust=self.control_panel.set_parameter_value,
+        )
         self.setup_schematic_view.grid(row=0, column=0, sticky="nsew")
 
         # Populate Tab 4: 3D Laboratory Apparatus View
@@ -878,6 +890,7 @@ class MainWindow(ctk.CTk):
         self.screen_2d_view.refresh_language()
         self.setup_schematic_view.refresh_language()
         self.setup_3d_view.refresh_language()
+        self._orient_workspace()
         self.calculations_view.refresh_language()
         if hasattr(self, "history_view"):
             self.history_view.refresh_language()
@@ -898,11 +911,54 @@ class MainWindow(ctk.CTk):
             ("tab_hist", "tab_history"),
             ("tab_guide", "tab_guide"),
         ]
+        style_tabs(self.tabview, [key for key, _ in tab_map], is_fa)
         for tab_id, loc_key in tab_map:
             btn_text = LocalizationService.get(loc_key)
             btn = self.tabview._segmented_button._buttons_dict.get(tab_id)
             if btn is not None:
                 btn.configure(text=btn_text, font=tab_font)
+
+    def _header_resize(self, event):
+        if event.widget is self:
+            compact = event.width < 1100
+            if compact != getattr(self, "_compact_header", None):
+                self._compact_header = compact
+                self._place_header()
+
+    def _place_header(self):
+        fa = LocalizationService.is_persian()
+        compact = getattr(self, "_compact_header", self.winfo_width() < 1100)
+        self.title_box.grid_configure(column=2 if fa else 0, sticky="e" if fa else "w")
+        self.actions_box.grid_configure(column=0 if fa else 2, sticky="w" if fa else "e")
+        self.mode_box.grid_configure(row=int(compact), column=1)
+
+    def _orient_workspace(self):
+        fa = LocalizationService.is_persian()
+        self._place_header()
+        anchor = "e" if fa else "w"
+        self.brand_icon.pack_configure(side="right" if fa else "left")
+        for label in (self.main_title_label, self.subtitle_label, self.spectral_rule):
+            label.pack_configure(anchor=anchor)
+        for button, name in ((self.btn_web, "lesson"), (self.btn_fullscreen, "expand"),
+                             (self.btn_theater, "theater"), (self.btn_lang, "language"),
+                             (self.btn_theme, "theme")):
+            button.pack_configure(side="left" if fa else "right")
+            button.configure(compound="right" if fa else "left")
+            if not button.cget("image"):
+                decorate_button(button, name, fa)
+        self._place_body()
+
+    def _place_body(self):
+        sidebar = 1 if LocalizationService.is_persian() else 0
+        content = 1 - sidebar
+        self.grid_columnconfigure(sidebar, weight=0, minsize=0)
+        self.grid_columnconfigure(content, weight=1, minsize=0)
+        if self._is_theater_mode:
+            self.left_frame.grid_remove()
+            self.right_frame.grid_configure(column=0, columnspan=2)
+        else:
+            self.left_frame.grid(row=1, column=sidebar, sticky="nsew")
+            self.right_frame.grid_configure(column=content, columnspan=1)
 
     def _toggle_theme(self):
         curr = ctk.get_appearance_mode()
@@ -932,16 +988,13 @@ class MainWindow(ctk.CTk):
         if self._is_theater_mode:
             self.left_frame.grid_remove()
             self.metrics_panel.grid_remove()
-            self.grid_columnconfigure(0, weight=0, minsize=0)
-            self.right_frame.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=8, pady=(4, 6))
+            self._place_body()
             self.btn_theater.configure(
                 text=LocalizationService.get("restore_panels"),
                 fg_color="#2563EB", hover_color="#1D4ED8"
             )
         else:
-            self.right_frame.grid(row=1, column=1, columnspan=1, sticky="nsew", padx=8, pady=(4, 6))
-            self.grid_columnconfigure(0, weight=0, minsize=350)
-            self.left_frame.grid()
+            self._place_body()
             self.metrics_panel.grid()
             self.btn_theater.configure(
                 text=LocalizationService.get("theater_toggle"),

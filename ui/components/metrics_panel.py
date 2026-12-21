@@ -10,6 +10,7 @@ import customtkinter as ctk
 
 from utils.localization import LocalizationService
 from utils.font_manager import FontManager
+from ui.lab_style import ACTION, EDGE, HOVER, MUTED, PANEL
 from utils.units import format_length
 
 class MetricsPanel(ctk.CTkFrame):
@@ -26,7 +27,7 @@ class MetricsPanel(ctk.CTkFrame):
         on_export_zip: Optional[Callable[[], None]] = None,
         **kwargs
     ):
-        super().__init__(master, **kwargs)
+        super().__init__(master, fg_color=PANEL, corner_radius=12, **kwargs)
         self.on_export_csv = on_export_csv
         self.on_export_plot = on_export_plot
         self.on_export_obj = on_export_obj
@@ -50,20 +51,20 @@ class MetricsPanel(ctk.CTkFrame):
 
     def _create_widgets(self):
         """Constructs metric readout tiles and action buttons."""
-        self.grid_columnconfigure((0, 1, 2, 3), weight=1)
+        self.grid_columnconfigure((0, 1, 2, 3), weight=1, uniform="metric")
 
         is_fa = LocalizationService.current_language() == "fa"
 
         # Metrics rows: 4 columns across bottom
         for key, default_text, color, r, c in self.metrics_keys:
-            tile = ctk.CTkFrame(self, fg_color="#18181B", corner_radius=6, border_width=1, border_color="#27272A")
-            tile.grid(row=r, column=c, padx=3, pady=2, sticky="nsew")
+            tile = ctk.CTkFrame(self, fg_color="#112033", corner_radius=8, border_width=1, border_color=EDGE)
+            tile.grid(row=r, column=3-c if is_fa else c, padx=3, pady=2, sticky="nsew")
 
             title = ctk.CTkLabel(
                 tile,
                 text=LocalizationService.get(key),
                 font=FontManager.get_persian_font(10, "bold") if is_fa else FontManager.get_number_font(10, "bold"),
-                text_color="#A1A1AA",
+                text_color=MUTED,
                 anchor="e" if is_fa else "w"
             )
             title.pack(anchor="e" if is_fa else "w", padx=6, pady=(3, 0), fill="x")
@@ -76,57 +77,61 @@ class MetricsPanel(ctk.CTkFrame):
                 text_color=color,
                 anchor="w"
             )
-            val.pack(anchor="w", padx=6, pady=(0, 3))
+            val.pack(anchor="e" if is_fa else "w", padx=6, pady=(0, 3))
             self.labels[key] = val
 
-        # Export Buttons Tile in (row 1, col 3)
+        # Dedicated export row leaves the fringe-shift tile visible.
         action_frame = ctk.CTkFrame(self, fg_color="transparent")
-        action_frame.grid(row=1, column=3, padx=3, pady=2, sticky="nsew")
-        action_frame.grid_columnconfigure((0, 1, 2, 3), weight=1)
+        action_frame.grid(row=2, column=0, columnspan=4, padx=3, pady=2, sticky="nsew")
+        action_frame.grid_columnconfigure((0, 1, 2, 3), weight=1, uniform="export")
 
         self.btn_csv = ctk.CTkButton(
             action_frame,
-            text=LocalizationService.get("export_csv"),
+            text=("خروجی CSV" if is_fa else "CSV"),
             command=self.on_export_csv,
-            fg_color="#0284C7",
-            hover_color="#0369A1",
+            width=88,
+            fg_color=ACTION,
+            hover_color=HOVER,
             height=28,
             font=FontManager.get_persian_font(9, "bold") if is_fa else FontManager.get_number_font(9, "bold")
         )
-        self.btn_csv.grid(row=0, column=0, padx=1, pady=1, sticky="ew")
+        self.btn_csv.grid(row=0, column=3 if is_fa else 0, padx=1, pady=1, sticky="ew")
 
         self.btn_plot = ctk.CTkButton(
             action_frame,
-            text=LocalizationService.get("export_plot"),
+            text=("ذخیرهٔ تصویر" if is_fa else "Save image"),
             command=self.on_export_plot,
-            fg_color="#4F46E5",
-            hover_color="#4338CA",
+            width=88,
+            fg_color=ACTION,
+            hover_color=HOVER,
             height=28,
             font=FontManager.get_persian_font(9, "bold") if is_fa else FontManager.get_number_font(9, "bold")
         )
-        self.btn_plot.grid(row=0, column=1, padx=1, pady=1, sticky="ew")
+        self.btn_plot.grid(row=0, column=2 if is_fa else 1, padx=1, pady=1, sticky="ew")
 
         self.btn_obj = ctk.CTkButton(
             action_frame,
-            text=LocalizationService.get("export_obj"),
+            text=("مدل سه‌بعدی" if is_fa else "3D model"),
             command=self._handle_export_obj,
-            fg_color="#059669",
-            hover_color="#047857",
+            width=88,
+            fg_color=ACTION,
+            hover_color=HOVER,
             height=28,
             font=FontManager.get_persian_font(9, "bold") if is_fa else FontManager.get_number_font(9, "bold")
         )
-        self.btn_obj.grid(row=0, column=2, padx=1, pady=1, sticky="ew")
+        self.btn_obj.grid(row=0, column=1 if is_fa else 2, padx=1, pady=1, sticky="ew")
 
         self.btn_zip = ctk.CTkButton(
             action_frame,
-            text=LocalizationService.get("export_zip"),
+            text=("بستهٔ آزمایشگاه" if is_fa else "Lab archive"),
             command=self._handle_export_zip,
-            fg_color="#D97706",
-            hover_color="#B45309",
+            width=88,
+            fg_color=ACTION,
+            hover_color=HOVER,
             height=28,
             font=FontManager.get_persian_font(9, "bold") if is_fa else FontManager.get_number_font(9, "bold")
         )
-        self.btn_zip.grid(row=0, column=3, padx=1, pady=1, sticky="ew")
+        self.btn_zip.grid(row=0, column=0 if is_fa else 3, padx=1, pady=1, sticky="ew")
 
     def _handle_export_obj(self):
         if self.on_export_obj:
@@ -140,7 +145,7 @@ class MetricsPanel(ctk.CTkFrame):
         """Refreshes text and fonts when language toggles."""
         is_fa = LocalizationService.current_language() == "fa"
 
-        for key, _, _, _, _ in self.metrics_keys:
+        for key, _, _, row, column in self.metrics_keys:
             if key in self.title_labels:
                 lbl = self.title_labels[key]
                 lbl.configure(
@@ -149,11 +154,15 @@ class MetricsPanel(ctk.CTkFrame):
                     anchor="e" if is_fa else "w"
                 )
                 lbl.pack(anchor="e" if is_fa else "w")
+                lbl.master.grid_configure(row=row, column=3-column if is_fa else column)
+                self.labels[key].pack_configure(anchor="e" if is_fa else "w")
+        for column, button in enumerate((self.btn_csv, self.btn_plot, self.btn_obj, self.btn_zip)):
+            button.grid_configure(column=3-column if is_fa else column)
 
-        csv_txt = LocalizationService.get("export_csv")
-        plot_txt = LocalizationService.get("export_plot")
-        obj_txt = LocalizationService.get("export_obj")
-        zip_txt = LocalizationService.get("export_zip")
+        csv_txt = ("خروجی CSV" if is_fa else "CSV")
+        plot_txt = ("ذخیرهٔ تصویر" if is_fa else "Save image")
+        obj_txt = ("مدل سه‌بعدی" if is_fa else "3D model")
+        zip_txt = ("بستهٔ آزمایشگاه" if is_fa else "Lab archive")
 
         self.btn_csv.configure(
             text=csv_txt,
@@ -190,7 +199,7 @@ class MetricsPanel(ctk.CTkFrame):
 
         # 3. Central Envelope Width
         self.labels["central_width"].configure(
-            text=f"Width = {format_length(features.get('central_envelope_width_m', 0.0))}"
+            text=f"W = {format_length(features.get('central_envelope_width_m', 0.0))}"
         )
 
         # 4. Visibility V
@@ -215,7 +224,7 @@ class MetricsPanel(ctk.CTkFrame):
             qual = chi2_dict.get("convergence_quality", 1.0) * 100.0
             self.labels["chi_square"].configure(text=f"χ² = {c2_red:.2f} ({qual:.0f}%)")
         else:
-            self.labels["chi_square"].configure(text="χ² = Ready")
+            self.labels["chi_square"].configure(text="χ² = —")
 
         # 8. Fringe Shift Δy_shift & Fringe Count ΔN (from transparent slab)
         if features.get("slab_enabled", False):
@@ -226,4 +235,4 @@ class MetricsPanel(ctk.CTkFrame):
                 text=f"Δy_s = {sign_str}{shift_mm:.2f} mm ({shift_n:+.1f}N)"
             )
         else:
-            self.labels["fringe_shift"].configure(text="Δy_s = 0.00 mm (Off)")
+            self.labels["fringe_shift"].configure(text="Δy_s = 0.00 mm")

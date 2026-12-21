@@ -18,6 +18,8 @@ from utils.localization import LocalizationService, RLM
 from utils.font_manager import FontManager
 from utils.color_utils import ColorUtils
 from physics.particle_types import ParticleCategory
+from config import PARAM_LIMITS
+from ui.lab_style import ACCENT, MUTED, NIGHT, DragHandles, family
 
 class SetupSchematicView(ctk.CTkFrame):
     """
@@ -25,10 +27,11 @@ class SetupSchematicView(ctk.CTkFrame):
     Allows user to drag an inspection point on the screen to observe path difference Δr in real time.
     """
 
-    def __init__(self, master, width: int = 700, height: int = 340, **kwargs):
+    def __init__(self, master, width: int = 700, height: int = 340, on_adjust=None, **kwargs):
         super().__init__(master, **kwargs)
         self.width = width
         self.height = height
+        self.on_adjust = on_adjust
 
         # Physical parameters
         self.wavelength_nm = 632.8
@@ -85,7 +88,7 @@ class SetupSchematicView(ctk.CTkFrame):
             self,
             width=self.width,
             height=self.height,
-            bg="#0B0B0F",
+            bg=NIGHT,
             highlightthickness=1,
             highlightbackground="#2A2A2A"
         )
@@ -93,7 +96,9 @@ class SetupSchematicView(ctk.CTkFrame):
 
         # Interactive dragging of inspection point
         self.canvas.bind("<B1-Motion>", self._on_canvas_drag)
-        self.canvas.bind("<Button-1>", self._on_canvas_drag)
+        self.canvas.bind("<Button-1>", self._press_canvas)
+        self.handles = DragHandles(self.canvas, self._adjust_handle, self._redraw_schematic, self._start_handle)
+        self.canvas.bind("<Map>", lambda _event: self._redraw_schematic(), add="+")
         self.canvas.bind("<Configure>", self._on_resize)
 
     def _on_resize(self, event):
@@ -101,12 +106,35 @@ class SetupSchematicView(ctk.CTkFrame):
             self.width = event.width
             self.height = event.height
 
+    def _screen_x(self):
+        return self.width * (.72 + .20 * (self.screen_distance_m-.2) / 4.8)
+
+    def _press_canvas(self, event):
+        self._inspecting = not self.handles.press(event) and abs(event.x - self._screen_x()) < 50
+        if self._inspecting:
+            self._on_canvas_drag(event)
+
+    def _start_handle(self, key):
+        self._handle_value = getattr(self, key)
+
+    def _adjust_handle(self, key, dx, dy):
+        scale, delta = {
+            "slit_distance_mm": (.006, dy), "slit_width_mm": (.002, dx),
+            "screen_distance_m": (24 / max(self.width, 1), dx),
+            "wavelength_nm": (2, dx), "slab_thickness_um": (.3, dx),
+        }[key]
+        limits = PARAM_LIMITS[key]
+        value = min(limits["max"], max(limits["min"], self._handle_value + delta*scale))
+        if self.on_adjust:
+            self.on_adjust(key, value)
+
     def _on_canvas_drag(self, event):
         """Move inspection point on screen when user clicks or drags."""
-        screen_x = self.width - 50
-        if event.x > screen_x - 120:
+        if self.handles.drag(event):
+            return
+        if getattr(self, "_inspecting", False):
             mid_y = self.height / 2.0
-            self.target_y_offset = float(event.y - mid_y)
+            self.target_y_offset = min(mid_y-20, max(20-mid_y, float(event.y-mid_y)))
             self._redraw_schematic()
 
     def update_optical_params(
@@ -160,13 +188,19 @@ class SetupSchematicView(ctk.CTkFrame):
         """Advances wave phase for expanding wavefronts."""
         if self.anim_running:
             self.wave_phase = (self.wave_phase + 1.2) % 32.0
-            self._redraw_schematic()
-            self._wave_job = self.after(50, self._start_wave_animation)
+            if self.winfo_ismapped():
+                self._redraw_schematic()
+            self._wave_job = self.after(32, self._start_wave_animation)
 
     def _redraw_schematic(self):
         """Draws the complete laboratory setup with geometric annotations."""
         self.canvas.delete("all")
+        for y in range(32, self.height, 32):
+            self.canvas.create_line(0, y, self.width, y, fill="#15283d")
 
+
+        phase_label = "فاز" if LocalizationService.is_persian() else "Phase"
+        shift_label = "جابه‌جایی" if LocalizationService.is_persian() else "Shift"
         mid_y = self.height / 2.0
         is_fa = LocalizationService.is_persian()
 
@@ -181,7 +215,7 @@ class SetupSchematicView(ctk.CTkFrame):
         # Apparatus geometric X coordinates
         x_source = 50
         x_barrier = self.width * 0.38
-        x_screen = self.width - 50
+        x_screen = self._screen_x()
 
         # Slit positions in canvas coords
         slit_spacing_pixels = max(min(self.slit_distance_mm * 160.0, self.height * 0.4), 18.0)
@@ -603,11 +637,11 @@ class SetupSchematicView(ctk.CTkFrame):
         if self.slab_enabled:
             sign_str = "+" if shift_mm >= 0 else ""
             self.path_diff_label.configure(
-                text=f"ΔOPD = {delta_r_nm:.1f} nm | Phase: {phase_deg:.1f}°{condition_text} | Shift: {sign_str}{shift_mm:.2f} mm"
+                text=f"ΔOPD = {delta_r_nm:.1f} nm | {phase_label}: {phase_deg:.1f}°{condition_text} | {shift_label}: {sign_str}{shift_mm:.2f} mm"
             )
         else:
             self.path_diff_label.configure(
-                text=f"Δr = {delta_r_nm:.1f} nm | Phase: {phase_deg:.1f}°{condition_text}"
+                text=f"Δr = {delta_r_nm:.1f} nm | {phase_label}: {phase_deg:.1f}°{condition_text}"
             )
 
         # ----------------------------------------------------------------------
@@ -641,3 +675,20 @@ class SetupSchematicView(ctk.CTkFrame):
                 fill="#FCA5A5",
                 font=(FontManager.PERSIAN_FAMILY if is_fa else "Arial", 8, "bold")
             )
+
+        positions = {
+            "screen_distance_m": (x_screen, self.height-23),
+            "slit_distance_mm": (x_barrier+11, y_slit2+4),
+            "slit_width_mm": (x_barrier+29, y_slit1-8),
+        }
+        if not self.is_quantum:
+            positions["wavelength_nm"] = (x_source+10, mid_y-35)
+        if self.slab_enabled:
+            positions["slab_thickness_um"] = (x_barrier+55, mid_y+31)
+        self.handles.draw(positions)
+        self.canvas.create_text(
+            self.width-16 if is_fa else 16, 14, anchor="ne" if is_fa else "nw",
+            fill=MUTED, font=(family(is_fa), 9),
+            text=("دستگیره‌ها: طول موج، شکاف‌ها، تیغه و فاصلهٔ پرده" if is_fa
+                  else "Handles · wavelength, slits, plate and screen distance"),
+        )
