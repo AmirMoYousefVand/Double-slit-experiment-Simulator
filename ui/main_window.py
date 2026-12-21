@@ -1054,12 +1054,25 @@ class MainWindow(ctk.CTk):
     # ==========================================================================
     # Multi-Format Export Pipelines
     # ==========================================================================
+    @staticmethod
+    def _export_label(en, fa):
+        return fa if LocalizationService.is_persian() else en
+
+    @classmethod
+    def _show_export_result(cls, result, filepath, success_en):
+        if result["success"]:
+            messagebox.showinfo(cls._export_label(success_en, "خروجی ذخیره شد"),
+                                cls._export_label(result["message"], f"فایل ذخیره شد.\n{filepath}"))
+        else:
+            messagebox.showerror(cls._export_label("Export failed", "خطای ذخیره‌سازی"),
+                                 cls._export_label(result["message"], f"ذخیرهٔ خروجی انجام نشد.\n{filepath}"))
+
     def _on_export_csv(self):
         """Exports 22-column scientific dataset with metadata."""
         filepath = filedialog.asksaveasfilename(
-            title="Export 22-Column Simulation Data (CSV)",
+            title=self._export_label("Export 22-Column Simulation Data (CSV)", "صدور دادهٔ شبیه‌سازی (CSV)"),
             defaultextension=".csv",
-            filetypes=[("CSV Spreadsheet", "*.csv"), ("All Files", "*.*")]
+            filetypes=[(self._export_label("CSV Spreadsheet", "جدول CSV"), "*.csv"), (self._export_label("All Files", "همهٔ فایل‌ها"), "*.*")]
         )
         if not filepath:
             return
@@ -1094,23 +1107,20 @@ class MainWindow(ctk.CTk):
             stats_dict=features,
             total_hits=total_hits
         )
-        if result["success"]:
-            messagebox.showinfo("Export Successful", result["message"])
-        else:
-            messagebox.showerror("Export Failed", result["message"])
+        self._show_export_result(result, filepath, "Export Successful")
 
     def _on_export_plot(self):
         """Context-Aware Image Export: Exports image matching the active tab."""
         active_tab = self.tabview.get()
 
         filepath = filedialog.asksaveasfilename(
-            title=f"Export Active View Image ({active_tab})",
+            title=self._export_label("Export active view", "صدور تصویر نمای فعال"),
             defaultextension=".png",
             filetypes=[
-                ("PNG Image (300 DPI)", "*.png"),
-                ("PDF Document", "*.pdf"),
-                ("SVG Vector", "*.svg"),
-                ("All Files", "*.*")
+                (self._export_label("PNG Image (300 DPI)", "تصویر PNG با وضوح ۳۰۰"), "*.png"),
+                (self._export_label("PDF Document", "سند PDF"), "*.pdf"),
+                (self._export_label("SVG Vector", "تصویر برداری SVG"), "*.svg"),
+                (self._export_label("All Files", "همهٔ فایل‌ها"), "*.*")
             ]
         )
         if not filepath:
@@ -1177,17 +1187,14 @@ class MainWindow(ctk.CTk):
             # Default to 1D Profile Plot
             result = ExportService.export_figure(filepath=filepath, figure=self.profile_1d_view.fig, dpi=300)
 
-        if result["success"]:
-            messagebox.showinfo("Plot Saved", result["message"])
-        else:
-            messagebox.showerror("Save Failed", result["message"])
+        self._show_export_result(result, filepath, "Plot Saved")
 
     def _on_export_3d_model(self):
         """Exports CAD-compatible 3D Wavefront OBJ + MTL + PNG Texture."""
         filepath = filedialog.asksaveasfilename(
-            title="Export 3D Laboratory Model (.OBJ)",
+            title=self._export_label("Export 3D Laboratory Model (.OBJ)", "صدور مدل سه‌بعدی آزمایشگاه (OBJ)"),
             defaultextension=".obj",
-            filetypes=[("Wavefront 3D Model (*.obj)", "*.obj"), ("All Files", "*.*")]
+            filetypes=[(self._export_label("Wavefront 3D Model (*.obj)", "مدل سه‌بعدی Wavefront"), "*.obj"), (self._export_label("All Files", "همهٔ فایل‌ها"), "*.*")]
         )
         if not filepath:
             return
@@ -1206,17 +1213,14 @@ class MainWindow(ctk.CTk):
             intensity_1d=intensity,
             base_rgb=base_rgb
         )
-        if result["success"]:
-            messagebox.showinfo("3D Model Exported", result["message"])
-        else:
-            messagebox.showerror("Export Failed", result["message"])
+        self._show_export_result(result, filepath, "3D Model Exported")
 
     def _on_export_all_in_one_zip(self):
         """Exports complete Laboratory Archive (.zip) containing CSV, Word report, 3D model, and 300 DPI figures."""
         filepath = filedialog.asksaveasfilename(
-            title="Export Laboratory Complete Bundle (.ZIP)",
+            title=self._export_label("Export Laboratory Complete Bundle (.ZIP)", "صدور بستهٔ آزمایشگاه (ZIP)"),
             defaultextension=".zip",
-            filetypes=[("ZIP Archive (*.zip)", "*.zip"), ("All Files", "*.*")]
+            filetypes=[(self._export_label("ZIP Archive (*.zip)", "بایگانی ZIP"), "*.zip"), (self._export_label("All Files", "همهٔ فایل‌ها"), "*.*")]
         )
         if not filepath:
             return
@@ -1266,17 +1270,14 @@ class MainWindow(ctk.CTk):
             is_persian=LocalizationService.is_persian(),
             is_quantum=(self.mode == "quantum")
         )
-        if result["success"]:
-            messagebox.showinfo("Lab Bundle Exported", result["message"])
-        else:
-            messagebox.showerror("Export Failed", result["message"])
+        self._show_export_result(result, filepath, "Lab Bundle Exported")
 
     def _on_export_calculations_docx(self):
         """Exports educational Word (.docx) report with native OMML equations."""
         filepath = filedialog.asksaveasfilename(
-            title="Export Calculations Report (Word .docx)",
+            title=self._export_label("Export Calculations Report (Word .docx)", "صدور گزارش محاسبات (Word)"),
             defaultextension=".docx",
-            filetypes=[("Microsoft Word Document (*.docx)", "*.docx"), ("All Files", "*.*")]
+            filetypes=[(self._export_label("Microsoft Word Document (*.docx)", "سند Word"), "*.docx"), (self._export_label("All Files", "همهٔ فایل‌ها"), "*.*")]
         )
         if not filepath:
             return
@@ -1290,17 +1291,14 @@ class MainWindow(ctk.CTk):
             inspector_y_mm=self.calculations_view.inspector_y_mm,
             is_persian=LocalizationService.is_persian()
         )
-        if result["success"]:
-            messagebox.showinfo("Word Report Exported", result["message"])
-        else:
-            messagebox.showerror("Export Failed", result["message"])
+        self._show_export_result(result, filepath, "Word Report Exported")
 
     def _on_export_calculations_png(self):
         """Exports Calculations summary to high-resolution PNG image."""
         filepath = filedialog.asksaveasfilename(
-            title="Export Calculations Summary (PNG)",
+            title=self._export_label("Export Calculations Summary (PNG)", "صدور تصویر محاسبات (PNG)"),
             defaultextension=".png",
-            filetypes=[("PNG Image (*.png)", "*.png"), ("All Files", "*.*")]
+            filetypes=[(self._export_label("PNG Image (*.png)", "تصویر PNG"), "*.png"), (self._export_label("All Files", "همهٔ فایل‌ها"), "*.*")]
         )
         if not filepath:
             return
@@ -1314,7 +1312,4 @@ class MainWindow(ctk.CTk):
             is_persian=LocalizationService.is_persian(),
             quantum_engine=self.quantum_engine if self.mode == "quantum" else None
         )
-        if result["success"]:
-            messagebox.showinfo("Calculations Image Saved", result["message"])
-        else:
-            messagebox.showerror("Save Failed", result["message"])
+        self._show_export_result(result, filepath, "Calculations Image Saved")

@@ -596,7 +596,11 @@ class CalculationsView(ctk.CTkScrollableFrame):
         none_str = LocalizationService.get("missing_none")
         miss_txt = "m = ±" + ", ±".join([str(abs(m)) for m in miss if m > 0][:3]) if miss else none_str
         self.lbl_card4_sub.configure(
-            text=f"Central Envelope Width: W = 2·λ·L / a = {format_length(env_m)} | Ratio d/a = {ratio:.2f} => Missing Orders: {miss_txt}"
+            text=(
+                f"پهنای پوش مرکزی: W = 2·λ·L / a = {format_length(env_m)} | نسبت d/a = {ratio:.2f} | مراتب حذف‌شده: {miss_txt}"
+                if is_fa else
+                f"Central Envelope Width: W = 2·λ·L / a = {format_length(env_m)} | Ratio d/a = {ratio:.2f} => Missing Orders: {miss_txt}"
+            )
         )
 
         # Card 5 substitution (Quantum) — per-particle formula and live values;
