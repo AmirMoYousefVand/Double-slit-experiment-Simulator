@@ -221,23 +221,23 @@ class LocalizationService:
 
         # View Tabs
         "tab_2d_screen": {
-            "en": "2D Screen",
+            "en": "Detector",
             "fa": f"{RLM}پرده آشکارساز (2D){RLM}"
         },
         "tab_1d_profile": {
-            "en": "1D Profile",
+            "en": "Intensity",
             "fa": f"{RLM}نمودار شدت (1D){RLM}"
         },
         "tab_schematic": {
-            "en": "2D Waves",
+            "en": "Workbench",
             "fa": f"{RLM}انتشار امواج (2D){RLM}"
         },
         "tab_3d_setup": {
-            "en": "3D Apparatus",
+            "en": "3D Setup",
             "fa": f"{RLM}چیدمان سه‌بعدی (3D){RLM}"
         },
         "tab_calculations": {
-            "en": "Equations",
+            "en": "Calculations",
             "fa": f"{RLM}فرمول‌ها و محاسبات{RLM}"
         },
 
@@ -593,7 +593,7 @@ class LocalizationService:
 
         # Software Guide Tab
         "tab_guide": {
-            "en": "Software Guide",
+            "en": "Guide",
             "fa": f"{RLM}راهنمای نرم‌افزار{RLM}"
         },
         "guide_prev": {

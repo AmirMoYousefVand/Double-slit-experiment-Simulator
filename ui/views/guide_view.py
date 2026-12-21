@@ -343,7 +343,7 @@ class SoftwareGuideView(ctk.CTkScrollableFrame):
 
         h = 360 if self.is_presentation_mode else 240
         cv = tk.Canvas(
-            self.visual_holder, bg=_BG, highlightthickness=1,
+            self.visual_holder, bg=_BG, highlightthickness=0,
             highlightbackground=_CARD_BORDER, height=h, cursor="hand2"
         )
         cv.grid(row=0, column=0, sticky="ew")

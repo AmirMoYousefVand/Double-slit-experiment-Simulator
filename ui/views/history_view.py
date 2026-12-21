@@ -591,7 +591,7 @@ class HistoryView(ctk.CTkScrollableFrame):
     def _new_canvas(self, height: int = 300) -> tk.Canvas:
         h = 440 if self.is_presentation_mode else height
         cv = tk.Canvas(
-            self.fig_holder, bg=_BG, highlightthickness=1,
+            self.fig_holder, bg=_BG, highlightthickness=0,
             highlightbackground=_CARD_BORDER, height=h, cursor="hand2"
         )
         cv.grid(row=0, column=0, columnspan=2, sticky="ew", pady=6)

@@ -87,7 +87,7 @@ class Screen2DView(ctk.CTkFrame):
             width=self.canvas_width,
             height=self.canvas_height,
             bg="#0A0A0A",
-            highlightthickness=1,
+            highlightthickness=0,
             highlightbackground="#2A2A2A"
         )
         self.canvas.grid(row=1, column=0, padx=10, pady=(2, 6), sticky="nsew")

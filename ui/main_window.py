@@ -920,17 +920,26 @@ class MainWindow(ctk.CTk):
 
     def _header_resize(self, event):
         if event.widget is self:
-            compact = event.width < 1100
-            if compact != getattr(self, "_compact_header", None):
-                self._compact_header = compact
-                self._place_header()
+            self._place_header(event.width)
 
-    def _place_header(self):
+    def _place_header(self, width=None):
         fa = LocalizationService.is_persian()
-        compact = getattr(self, "_compact_header", self.winfo_width() < 1100)
-        self.title_box.grid_configure(column=2 if fa else 0, sticky="e" if fa else "w")
-        self.actions_box.grid_configure(column=0 if fa else 2, sticky="w" if fa else "e")
-        self.mode_box.grid_configure(row=int(compact), column=1)
+        width = self.winfo_width() if width is None else width
+        needed = (self.title_box.winfo_reqwidth() + self.actions_box.winfo_reqwidth()
+                  + self.mode_box.winfo_reqwidth() + self.top_bar._apply_widget_scaling(138))
+        compact = width < needed
+        layout = (fa, compact)
+        if layout == getattr(self, "_header_layout", None):
+            return
+        self._header_layout = layout
+        title, actions = (2, 0) if fa else (0, 2)
+        self.title_box.grid_configure(row=0, column=0 if compact else title,
+                                      columnspan=3 if compact else 1,
+                                      sticky="e" if fa else "w")
+        self.actions_box.grid_configure(row=int(compact), column=actions,
+                                        sticky="w" if fa else "e")
+        self.mode_box.grid_configure(row=int(compact), column=(2 if fa else 0) if compact else 1,
+                                     sticky=("e" if fa else "w") if compact else "")
 
     def _orient_workspace(self):
         fa = LocalizationService.is_persian()

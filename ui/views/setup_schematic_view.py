@@ -89,7 +89,7 @@ class SetupSchematicView(ctk.CTkFrame):
             width=self.width,
             height=self.height,
             bg=NIGHT,
-            highlightthickness=1,
+            highlightthickness=0,
             highlightbackground="#2A2A2A"
         )
         self.canvas.grid(row=1, column=0, padx=10, pady=(2, 6), sticky="nsew")
