@@ -341,24 +341,37 @@ def test_setup_schematic_view():
 
 def test_calculations_view():
     print("[13/15] Testing Calculations View & Point Inspector...")
+    import customtkinter as ctk
+    from ui.views.calculations_view import CalculationsView
+    language = LocalizationService.current_language()
+    root = ctk.CTk()
     try:
-        import customtkinter as ctk
-        from ui.views.calculations_view import CalculationsView
-        root = ctk.CTk()
+        LocalizationService.set_language("en")
         calc_view = CalculationsView(root)
         opt = OpticalParameters()
         engine = ClassicalEngine(opt)
-        features = engine.get_analytical_features()
-        calc_view.update_calculations(opt, None, features)
+        calc_view.update_calculations(opt, None, engine.get_analytical_features())
 
-        # Evaluate at y = 2.531 mm
-        calc_view._on_inspector_slider_change(2.531)
-        assert "Relative Intensity" in calc_view.lbl_insp_intensity.cget("text")
+        # The second dark fringe must be classified even when rounding goes up.
+        sine = 1.5 * opt.medium_wavelength_m / opt.slit_distance_d_m
+        x_mm = 1000 * opt.screen_distance_L_m * sine / np.sqrt(1 - sine**2)
+        calc_view._on_inspector_slider_change(x_mm)
+        assert LocalizationService.get("status_dark") in calc_view.lbl_insp_intensity.cget("text")
+
+        # A half-wave slab delay gives a dark center in the same optical model.
+        opt.slab_enabled = True
+        opt.slab_thickness_um = 1e6 * opt.wavelength_m / (2 * (opt.slab_refractive_index - opt.refractive_index_n))
+        calc_view.update_calculations(opt, None, engine.get_analytical_features())
+        calc_view._on_inspector_slider_change(0)
+        assert "Relative Intensity I/I₀ = 0.0%" in calc_view.lbl_insp_intensity.cget("text")
+        LocalizationService.set_language("fa")
+        calc_view.refresh_language()
+        assert "شدت نسبی" in calc_view.lbl_insp_intensity.cget("text")
+        print("       -> Bilingual inspector, half-order and slab minima verified.")
+    finally:
+        LocalizationService.set_language(language)
         root.destroy()
-        print("       -> Calculations view & point inspector verified successfully!")
-    except Exception as e:
-        print(f"       [!] Calculations view test note: {e}")
-        raise e
+
 
 def test_bilingual_purity():
     print("[14/15] Testing Strict Bilingual Separation (Zero Persian in EN)...")

@@ -57,6 +57,7 @@ class QuantumPanel(ctk.CTkScrollableFrame):
         self.energy_range = (10.0, 500.0, 1)
 
         self._create_widgets()
+        self._update_energy_readout(self.energy_slider.get())
 
     def _get_particle_options(self) -> List[str]:
         return [LocalizationService.get(k) for k, _ in self.PARTICLE_KEYS]
@@ -345,6 +346,7 @@ class QuantumPanel(ctk.CTkScrollableFrame):
         elif self.current_category == ParticleCategory.BUCKYBALL:
             idx = 2
         self.particle_menu.set(opts[idx])
+        self._update_energy_readout(self.energy_slider.get())
 
         # Repack Energy Title & Value
         self.energy_title_label.pack_forget()
@@ -466,6 +468,27 @@ class QuantumPanel(ctk.CTkScrollableFrame):
             self.energy_slider.set(200.0)
             self._handle_energy_slider(200.0)
 
+    def _update_energy_readout(self, value):
+        is_fa = LocalizationService.is_persian()
+        if self.current_category == ParticleCategory.PHOTON:
+            energy = f"{value:.2f} eV"
+            wavelength = f"λ = {1239.84 / value:.1f} nm"
+            name = "کوانتوم نور" if is_fa else "Light quantum"
+        elif self.current_category == ParticleCategory.ELECTRON:
+            energy = f"{value:.1f} V"
+            wavelength = f"λ_dB = {1.22639 / value**0.5:.4f} nm"
+            name = "موج ماده" if is_fa else "Matter wave"
+        else:
+            from config import PLANCK_CONSTANT, BUCKYBALL_MASS
+            energy = f"{value:.1f} m/s"
+            wavelength = f"λ_dB = {PLANCK_CONSTANT / (BUCKYBALL_MASS * value) * 1e12:.2f} pm"
+            name = "مولکول فولرن" if is_fa else "C₆₀ molecule"
+        self.energy_val_label.configure(text=energy)
+        self.de_broglie_label.configure(
+            text=f"{wavelength}  ({name})",
+            font=FontManager.get_persian_font(10) if is_fa else FontManager.get_number_font(10),
+        )
+
     def _handle_energy_slider(self, val: float):
         """Updates readout, mirrors into entry field, and triggers callback."""
         if self._syncing:
@@ -474,20 +497,7 @@ class QuantumPanel(ctk.CTkScrollableFrame):
         try:
             lo, hi, _dec = self.energy_range
             val = clamp_range(float(val), lo, hi)
-            if self.current_category == ParticleCategory.PHOTON:
-                self.energy_val_label.configure(text=f"{val:.2f} eV")
-                wl_nm = 1239.84 / val
-                self.de_broglie_label.configure(text=f"λ = {wl_nm:.1f} nm (Light Quantum)")
-            elif self.current_category == ParticleCategory.ELECTRON:
-                self.energy_val_label.configure(text=f"{val:.1f} V")
-                wl_nm = 1.22639 / (val ** 0.5)
-                self.de_broglie_label.configure(text=f"λ_dB = {wl_nm:.4f} nm (Matter Wave)")
-            else:
-                self.energy_val_label.configure(text=f"{val:.1f} m/s")
-                from config import PLANCK_CONSTANT, BUCKYBALL_MASS
-                wl_pm = (PLANCK_CONSTANT / (BUCKYBALL_MASS * val)) * 1e12
-                self.de_broglie_label.configure(text=f"λ_dB = {wl_pm:.2f} pm (C₆₀ Molecule)")
-
+            self._update_energy_readout(val)
             self._set_entry_text(self.energy_entry, val, _dec)
             self.energy_entry.configure(border_color="#3F3F46")
             self.on_energy_change(val)
@@ -518,19 +528,7 @@ class QuantumPanel(ctk.CTkScrollableFrame):
             self.energy_slider.set(clamped)
             self._set_entry_text(self.energy_entry, clamped, dec)
             self.energy_entry.configure(border_color="#3F3F46")
-            if self.current_category == ParticleCategory.PHOTON:
-                self.energy_val_label.configure(text=f"{clamped:.2f} eV")
-                wl_nm = 1239.84 / clamped
-                self.de_broglie_label.configure(text=f"λ = {wl_nm:.1f} nm (Light Quantum)")
-            elif self.current_category == ParticleCategory.ELECTRON:
-                self.energy_val_label.configure(text=f"{clamped:.1f} V")
-                wl_nm = 1.22639 / (clamped ** 0.5)
-                self.de_broglie_label.configure(text=f"λ_dB = {wl_nm:.4f} nm (Matter Wave)")
-            else:
-                self.energy_val_label.configure(text=f"{clamped:.1f} m/s")
-                from config import PLANCK_CONSTANT, BUCKYBALL_MASS
-                wl_pm = (PLANCK_CONSTANT / (BUCKYBALL_MASS * clamped)) * 1e12
-                self.de_broglie_label.configure(text=f"λ_dB = {wl_pm:.2f} pm (C₆₀ Molecule)")
+            self._update_energy_readout(clamped)
             self.on_energy_change(clamped)
         finally:
             self._syncing = False

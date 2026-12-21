@@ -13,7 +13,7 @@ import numpy as np
 from utils.localization import LocalizationService, RLM
 from utils.font_manager import FontManager
 from utils.units import format_length
-from physics.classical_engine import OpticalParameters
+from physics.classical_engine import ClassicalEngine, OpticalParameters
 from physics.particle_types import ParticleCategory, de_broglie_formula, de_broglie_substitution
 from physics.quantum_engine import QuantumEngine
 
@@ -458,7 +458,10 @@ class CalculationsView(ctk.CTkScrollableFrame):
         )
         self.insp_slider_label.pack(side="right" if is_fa else "left")
 
-        self._recalculate_inspector()
+        self.update_calculations(
+            self.optical_params, self.quantum_engine, self.features,
+            getattr(self, "_calculation_span", 0.04),
+        )
 
     def _insp_display_from_mm(self) -> float:
         """Current inspector position in display units (mm * scale)."""
@@ -540,6 +543,7 @@ class CalculationsView(ctk.CTkScrollableFrame):
         self.optical_params = optical_params
         self.quantum_engine = quantum_engine
         self.features = features
+        self._calculation_span = screen_span_y_m
         self._set_inspector_range(screen_span_y_m)
 
         d_mm = optical_params.slit_distance_d_m * 1000.0
@@ -549,6 +553,8 @@ class CalculationsView(ctk.CTkScrollableFrame):
         dy_m = features.get("fringe_spacing_dy_m", 0.0)
         env_m = features.get("central_envelope_width_m", 0.0)
 
+        is_fa = LocalizationService.is_persian()
+
         # Card 1 substitution
         self.lbl_card1_sub.configure(
             text=f"Δr = ({d_mm:.3f} mm) × sin(θ) ≈ {d_mm:.3f} × (y / {L_m:.2f} m)"
@@ -556,7 +562,11 @@ class CalculationsView(ctk.CTkScrollableFrame):
 
         # Card 2 substitution (unit-aware orders)
         self.lbl_card2_sub.configure(
-            text=f"Central Max (m=0): y₀ = 0 | Order 1: y₁ = ±{format_length(dy_m)} | Order 2: y₂ = ±{format_length(2 * dy_m)}"
+            text=(
+                f"مرتبهٔ صفر: y₀ = 0 | مرتبهٔ یک: y₁ = ±{format_length(dy_m)} | مرتبهٔ دو: y₂ = ±{format_length(2 * dy_m)}"
+                if is_fa else
+                f"Central Max (m=0): y₀ = 0 | Order 1: y₁ = ±{format_length(dy_m)} | Order 2: y₂ = ±{format_length(2 * dy_m)}"
+            )
         )
 
         # Card 3 substitution
@@ -565,7 +575,6 @@ class CalculationsView(ctk.CTkScrollableFrame):
         )
 
         # Card Halliday substitution (Thin slab fringe shift)
-        is_fa = LocalizationService.is_persian()
         if optical_params.slab_enabled:
             slit_name = ("S₁ (بالا)" if optical_params.slab_slit == "slit1" else "S₂ (پایین)") if is_fa else ("S₁ (Upper)" if optical_params.slab_slit == "slit1" else "S₂ (Lower)")
             shift_mm = features.get("fringe_shift_y_mm", 0.0)
@@ -610,7 +619,7 @@ class CalculationsView(ctk.CTkScrollableFrame):
             name = (quantum_engine.particle.name_fa if LocalizationService.is_persian()
                     else quantum_engine.particle.name_en)
             self.lbl_card5_formula.configure(
-                text=de_broglie_formula(cat)["plain"] + "  [De Broglie Relation]"
+                text=de_broglie_formula(cat)["plain"] + ("  [رابطهٔ دوبروی]" if is_fa else "  [De Broglie Relation]")
             )
             self.lbl_card5_sub.configure(
                 text=de_broglie_substitution(
@@ -627,7 +636,6 @@ class CalculationsView(ctk.CTkScrollableFrame):
         """Evaluates physical optics equations at user chosen y coordinate."""
         L = max(self.optical_params.screen_distance_L_m, 1e-3)
         d = self.optical_params.slit_distance_d_m
-        a = self.optical_params.slit_width_a_m
         wl = max(self.optical_params.medium_wavelength_m, 1e-12)
 
         y_m = self.inspector_y_mm * 1e-3
@@ -643,39 +651,42 @@ class CalculationsView(ctk.CTkScrollableFrame):
 
         sin_th = y_m / math.sqrt(y_m ** 2 + L ** 2)
         dr_parax_nm = abs(d * sin_th) * 1e9
-        self.lbl_insp_deltar.configure(
-            text=f"Δr (Exact) = {dr_exact_nm:.2f} nm | Δr (Paraxial) = {dr_parax_nm:.2f} nm"
-        )
-
-        # Phase difference
-        phase_rad = (2.0 * math.pi * dr_exact_m) / wl
-        phase_deg = math.degrees(phase_rad) % 360.0
-        self.lbl_insp_phase.configure(
-            text=f"Phase Diff Δφ = {phase_rad:.2f} rad ({phase_deg:.1f}°)"
-        )
-
-        # Intensity
-        beta = (math.pi * a * sin_th) / wl
-        sinc_sq = (math.sin(beta) / beta) ** 2 if abs(beta) > 1e-6 else 1.0
-        alpha = (math.pi * d * sin_th) / wl
-        cos_sq = (math.cos(alpha)) ** 2
-        i_rel = sinc_sq * cos_sq * 100.0
-
-        # State classification
-        order_m = dr_exact_m / wl
-        nearest_m = round(order_m)
         is_fa = LocalizationService.is_persian()
-        if abs(order_m - nearest_m) < 0.05:
+        exact, far_field = ("دقیق", "فرنهوفر") if is_fa else ("Exact", "Fraunhofer")
+        self.lbl_insp_deltar.configure(
+            text=f"Δr ({exact}) = {dr_exact_nm:.2f} nm | Δr ({far_field}) = {dr_parax_nm:.2f} nm"
+        )
+
+        slab_sign = 1.0 if self.optical_params.slab_slit == "slit1" else -1.0
+        phase_rad = 2 * math.pi * d * sin_th / wl - slab_sign * self.optical_params.slab_phase_shift_rad
+        phase_deg = math.degrees(phase_rad) % 360.0
+        phase_label = "اختلاف فاز" if is_fa else "Phase difference"
+        self.lbl_insp_phase.configure(
+            text=f"{phase_label} Δφ = {phase_rad:.2f} rad ({phase_deg:.1f}°)"
+        )
+
+        engine = ClassicalEngine(self.optical_params)
+        sample = np.array([y_m])
+        which_way = self.quantum_engine is not None and self.quantum_engine.which_way_active
+        intensity = engine.compute_diffraction_envelope(sample) if which_way else engine.compute_intensity_profile(sample)
+        i_rel = 100 * float(intensity[0]) / max(self.optical_params.intensity_I0, 1e-30)
+        order_m = phase_rad / (2 * math.pi)
+        nearest_m = round(order_m)
+        if which_way:
+            cond = f"[{LocalizationService.get('which_way_on')}]"
+            col = "#38BDF8"
+        elif abs(order_m - nearest_m) < 0.05:
             cond = f"[{LocalizationService.get('status_bright')} (m={nearest_m})]"
             col = "#4ADE80"
-        elif abs(order_m - (nearest_m + 0.5)) < 0.05:
+        elif abs(order_m % 1 - 0.5) < 0.05:
             cond = f"[{LocalizationService.get('status_dark')}]"
             col = "#F87171"
         else:
             cond = f"[{LocalizationService.get('status_intermediate')}]"
             col = "#38BDF8"
 
+        intensity_label = "شدت نسبی" if is_fa else "Relative Intensity"
         self.lbl_insp_intensity.configure(
-            text=f"Relative Intensity I/I₀ = {i_rel:.1f}%  {cond}",
+            text=f"{intensity_label} I/I₀ = {i_rel:.1f}%  {cond}",
             text_color=col
         )
