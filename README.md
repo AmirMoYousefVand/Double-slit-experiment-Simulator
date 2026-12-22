@@ -1,64 +1,109 @@
 # Young Double-Slit Simulator
 
-Explore optical interference and diffraction, then build the same pattern one simulated particle at a time.
+[Open in browser](https://amirmoyousefvand.github.io/Double-slit-experiment-Simulator/?lang=en) · [Windows releases](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases) · [فارسی](README-fa.md) · [Release guide](RELEASE_NOTES.md)
 
-[Windows download](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/latest) · [Release notes](RELEASE_NOTES.md) · [فارسی](#راهنمای-فارسی) · [Issues](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/issues)
+A bilingual optics lab for investigating two-slit diffraction, phase and coherence in the classroom. A Fraunhofer model predicts the detector intensity. The desktop quantum view samples individual detection events for photons, electrons and C₆₀, and an interactive presentation connects the observations with historical experiments.
 
-![Young Double-Slit Simulator desktop interface](docs/preview.png)
+![Browser workbench screenshot](docs/web-en.png)
 
-## Download and run
+Desktop preview · [PNG](docs/preview.png)
 
-1. Get [`Young_Double_Slit_Simulator.exe`](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/download/v1.4.0/Young_Double_Slit_Simulator.exe) from [Releases](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/latest).
-2. Run it on Windows x64. The standalone build includes its Python runtime.
-3. Switch languages from the window header, or open it from the [CFU laboratory](https://github.com/AmirMoYousefVand/Virtual-Physics-Laboratory).
+- [Start using the laboratory](#start-using-the-laboratory)
+- [Capabilities](#capabilities)
+- [How the model works](#how-the-model-works)
+- [Suggested lab procedure](#suggested-lab-procedure)
+- [Source and build](#source-and-build)
+- [License and assets](#license-and-assets)
+- [Contributors](#contributors)
+- [Support and repository](#support-and-repository)
 
-## Features
+## Start using the laboratory
 
-- **Classical Fraunhofer optics** · Adjust wavelength, slit separation and width, detector distance, and a transparent plate.
-- **Quantum experiments** · Accumulate photon, electron, or C₆₀ detections and compare the pattern with which-way detection enabled.
-- **Interactive bench** · Move optical controls directly on the schematic and inspect the apparatus in its responsive 3D view.
-- **Teaching and export** · Use the analysis tabs, history and quiz. Export plots, CSV, Word reports, OBJ, and a lab archive.
+### Browser
 
-English and Persian are available in the app, with a mirrored layout for Persian.
+The static site runs directly in a current browser with no installation. It adapts to phones, tablets and desktops in portrait and landscape. Use the language control for Persian RTL or English LTR. Drag the marked schematic controls by touch or mouse, or use the corresponding keyboard and numeric inputs.
 
-## Run from source
+Use the [interactive course presentation](https://amirmoyousefvand.github.io/Double-slit-experiment-Simulator/presentation.html?lang=en) for guided lessons, the classroom quiz and teaching visualizations.
 
-Use Python 3.11 or later on Windows.
+For development or offline review, run `python -m http.server 8000 --directory docs` · [localhost:8000](http://localhost:8000/)
+
+
+### Windows
+
+Download [`Young_Double_Slit_Simulator.exe`](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/download/v1.4.0/Young_Double_Slit_Simulator.exe) · [v1.4.0](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/tag/v1.4.0)
+
+Run the downloaded EXE on 64-bit Windows. The portable build includes its runtime.
+
+## Capabilities
+| Area | Windows application |
+| --- | --- |
+| Sources and media | Six presets, editable wavelength and fringe spacing, medium refractive index, optional pre-barrier slit S₀ and a transparent slab in one arm with editable thickness and refractive index |
+| Optical geometry | Slit width and separation, screen distance, source alignment and live fringe shift, angular separation, maxima, minima and missing-order values |
+| Quantum mode | Photon, electron and C₆₀ source modes, kinetic energy and speed controls, de Broglie wavelength, adjustable which-path distinguishability and Monte Carlo accumulation |
+| Views | 2D detector, 1D intensity profile, draggable 2D bench, rotatable and zoomable 3D apparatus, calculation cards, illustrated history, and contextual guide |
+| Exports | CSV measurements, editable Word equations in DOCX, OBJ/MTL with the detector texture, high-resolution PNG, applicable SVG images, and combined ZIP export |
+| Classroom | Bilingual historical slides, conceptual explanations and quizzes, a local Flask presentation and its static Pages counterpart |
+
+**Browser workbench.** Change wavelength, index, slit spacing and width, screen distance, angle of the incident beam, relative phase and visibility. Insert the S₀ aperture or place a glass plate in either path. Drag the detector inspection point to read both path lengths, their difference and the normalized intensity. See wavefronts and fringes on the bench, sample individual events, and export readings to CSV. MathJax renders the equations locally. The separate course presentation retains the original slides and quiz. The 3D view and detailed particle-energy controls live in the Windows edition.
+
+![Interactive apparatus](docs/web-apparatus-en.png)
+
+
+
+
+## How the model works
+
+At normal incidence, with slit width $a$, center separation $d$, vacuum wavelength $\lambda_0$, and refractive index $n$, the wavelength in the medium is $\lambda=\lambda_0/n$. For equal, coherent illumination the detector intensity is proportional to
+
+$$I(	heta) = I_0\,\operatorname{sinc}^2\!\left(rac{\pi a\sin	heta}{\lambda}ight)
+\cos^2\!\left(rac{\pi d\sin	heta}{\lambda}+rac{\phi}{2}ight).$$
+
+A plate of thickness $t$ and index $n_s$ changes one arm’s optical path by $(n_s-n)t$. A single-slit minimum cancels an interference maximum when their angles coincide. Near the axis the fringe spacing is approximately $\lambda L/d$. For massive particles in the desktop model the de Broglie wavelength is $h/p$; the modeled intensity sets the probability density used for the sampled screen coordinates.
+
+The browser uses an ideal far-field pattern and an adjustable visibility factor. A common detector histogram does not show interference when which-path alternatives are fully distinguishable. In a quantum-eraser experiment, complementary patterns can appear in sorted joint results while the combined detection pattern stays unchanged.
+
+[Interference in Young’s double-slit experiment](https://openstax.org/books/university-physics-volume-3/pages/3-2-mathematics-of-interference)
+
+
+## Suggested lab procedure
+
+Set a visible source. Compare the central fringe and nearby maxima while varying slit separation. Introduce a slab on Windows or use relative phase on the web to move the pattern. Switch to the sampled detector and accumulate events, then reduce visibility to compare the pattern. Save the parameters and readings when reporting a result.
+
+## Source and build
+
+The desktop code lives in `physics/`, `ui/` and `utils/`. `web/app.py` implements the optional original Flask lesson server. `docs/presentation.html` is its static export. `docs/web-assets/optics.js` implements the standalone far-field browser model.
+
+Use Python 3.11 with Tk available. These commands install the listed dependencies in a local virtual environment:
 
 ```powershell
-python -m pip install -r requirements.txt
-python main.py
-python test_simulator.py
+git clone https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator.git
+cd Double-slit-experiment-Simulator
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python main.py
+.venv\Scripts\python test_simulator.py
 ```
 
-To generate the standalone executable, install PyInstaller and run `python -m PyInstaller --noconfirm Young_Double_Slit_Simulator.spec`. The build output is in `dist/`.
+To rebuild the Windows executable:
 
-## راهنمای فارسی
+```powershell
+.venv\Scripts\python -m pip install pyinstaller
+.venv\Scripts\python -m PyInstaller --noconfirm Young_Double_Slit_Simulator.spec
+```
 
-<div dir="rtl" lang="fa">
-
-**شبیه‌ساز آزمایش دوشکاف یانگ**
-
-تداخل و پراش نور را بررسی کنید و سپس الگو را با ثبت تک‌ذره‌ها بسازید.
-
-مدل کلاسیکی و کوانتومی، میز اپتیک قابل تنظیم، نمای سه‌بعدی، نمودار و محاسبات، تاریخچه و آزمون آموزشی، خروجی‌های CSV، Word و OBJ.
-
-فایل [`Young_Double_Slit_Simulator.exe`](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/download/v1.4.0/Young_Double_Slit_Simulator.exe) را از Releases دریافت کنید و در ویندوز ۶۴ بیتی اجرا کنید. زبان از سربرگ برنامه تغییر می‌کند.
-
-[راهنمای فارسی](Readme_Fa.md)
-
-حقوق کد شبیه‌ساز برای امیرمحمد یوسف‌وند محفوظ است. شرایط استفاده از تصویرها در اعتباردهی هر تصویر ثبت شده است.
-
-</div>
-
-## License and credits
-
-The simulator is © 2026 Amir Mohammad Yousefvand, all rights reserved. Historical illustrations retain their [individual terms and credits](assets/images/history/CREDITS.md). The bundled fonts use the SIL Open Font License 1.1. See [Vazirmatn](assets/fonts/Vazirmatn-OFL.txt) and [Space Grotesk](assets/fonts/SpaceGrotesk-OFL.txt).
+Output files are placed under `dist/`.
+Run `python -m web.app` for the original local Flask presentation on `http://127.0.0.1:5055/`.
 
 
-## Contributors and contact
+## License and assets
 
-Maintainer · **Amir Mohammad Yousefvand**, Farhangian University, Shahid Bahonar Campus, Arak.
-Release engineering, interface refinements, verification and documentation assistance · **OpenAI Codex**.
+The desktop source rights are reserved by Amir Mohammad Yousefvand. See the [history illustration credits](assets/images/history/CREDITS.md) for license and attribution on each image. Vazirmatn and Space Grotesk are distributed under the SIL Open Font License 1.1. Browser dependencies retain their notices under `docs/web-assets/`.
 
-Use [GitHub Issues](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/issues) for bugs, questions, and feedback.
+## Contributors
+
+- **Amir Mohammad Yousefvand** — project author and maintainer.
+- **OpenAI Codex** — web implementation, documentation and verification assistance.
+
+## Support and repository
+
+Use [GitHub Issues](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/issues) to provide reproduction steps, locale, OS/browser version, viewport size and expected behavior. [Project repository](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator)
