@@ -1,5 +1,7 @@
 <div dir="rtl">
 
+**نسخهٔ فعلی** · [v1.4.0 و فایل اجرایی ویندوز](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/latest)
+
 # شبیه‌ساز آزمایش دو شکاف تامس یانگ
 
 [![GitHub Repository](https://img.shields.io/badge/GitHub-AmirMoYousefVand%2FDouble--slit--experiment--Simulator-181717?logo=github&logoColor=white)](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator)

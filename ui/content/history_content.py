@@ -42,14 +42,9 @@ SLIDES: List[Dict[str, Any]] = [
         ],
         "figure": {
             "kind": "photo",
-            "files": [
-                "Grimaldi_experiment_1.png",
-                "Grimaldi_experiment_2.png",
-                "christiaan huygens wave theory of light.jpg",
-                "Opticks-newton.jpg",
-            ],
-            "caption_fa": "پراش گریمالدی، نظریه موج هویگنس و «اپتیکس» نیوتن: سه سند از دوئل ذره و موج",
-            "caption_en": "Grimaldi's Diffraction, Huygens' Wave Theory and Newton's Opticks: Documents of the Particle-Wave Duel"
+            "file": "timeline-wavefronts.png",
+            "caption_fa": "شماتیک جبههٔ موج ورودی و موجک‌های ثانویهٔ هویگنس",
+            "caption_en": "Schematic of incident wavefronts and Huygens secondary wavelets"
         },
     },
     {
@@ -96,7 +91,7 @@ SLIDES: List[Dict[str, Any]] = [
         "figure": {
             "kind": "photo",
             "files": [
-                "Arago spot, Poisson spot.png",
+                "arago-schematic.png",
                 "fringes.jpg",
             ],
             "caption_fa": "لکه آراگو (پواسون) در مرکز سایه و نوارهای واقعی تداخل فرانهوفر روی پرده",
@@ -123,7 +118,7 @@ SLIDES: List[Dict[str, Any]] = [
         "figure": {
             "kind": "photo",
             "files": [
-                "photo-electric.png",
+                "photoelectric-schematic.png",
                 "hitachi_buildup.jpg",
             ],
             "caption_fa": "اثر فوتوالکتریک اینشتین (۱۹۰۵) و انباشت دانه‌دانه الکترون‌های تکی در آزمایشگاه هیتاچی (۱۹۸۹)",
@@ -396,21 +391,21 @@ SLIDES: List[Dict[str, Any]] = [
         "title_en": "Delayed Choice & The Quantum Eraser",
         "body_fa": [
             "جان ویلر در ۱۹۷۸ آزمایشی ذهنی طراحی کرد: اگر تصمیم به اندازه‌گیری یا عدم اندازه‌گیری مسیر را «بعد» از عبور ذره از صفحه شکاف‌ها بگیریم، چه رخ خواهد داد؟ آزمایش‌های عملی نشان دادند که ذره همواره متناسب با چیدمان نهایی آشکارسازها پاسخ می‌دهد.",
-            "در ۱۹۸۲ اسکالی و درول «پاک‌کن کوانتومی» (Quantum Eraser) را معرفی کردند: اگر اطلاعات ثبت‌شده مسیر به نحوی پاک شود که دیگر نتوان فهمید ذره از کجا گذشته، نوارهای تداخلی دوباره پدیدار می‌شوند!",
+            "در پاک‌کن کوانتومی، با دسته‌بندی ثبت‌های آشکارساز بر اساس نتیجهٔ اندازه‌گیری مکمل روی نشانگر مسیر، دو الگوی تداخلی مکمل دیده می‌شوند. مجموع ثبت‌ها بدون نوار تداخلی باقی می‌ماند.",
             "چهار سوءتفاهم رایج در فیزیک کوانتوم:",
             "۱. ذره هرگز در آزمایش دو شکاف نصف نمی‌شود؛ همواره یک ذره کامل ثبت می‌گردد.",
             "۲. ذرات با یکدیگر برخورد نمی‌کنند؛ تداخل کاملاً نتیجه خودتداخلی تک‌ذره است.",
             "۳. ناظر کوانتومی نیازی به «هوشیاری انسان» ندارد؛ هر برهم‌کنش ترمودینامیکی با محیط یک ناظر است.",
-            "۴. آزمایش انتخاب تأخیری گذشته را بازنویسی نمی‌کند؛ بلکه برهم‌نهی تا لحظه اندازه‌گیری نهایی حفظ می‌شود.",
+            "۴. در انتخاب تأخیری، هم‌بستگی‌های مورد استفاده برای دسته‌بندی ثبت‌ها تغییر می‌کنند و رویدادهای ثبت‌شده ثابت می‌مانند.",
         ],
         "body_en": [
             "In 1978, John Wheeler proposed the delayed-choice thought experiment: what if the choice to observe or not observe the path is made AFTER the particle has already traversed the slits? Experimental implementations confirm that quantum behavior depends strictly on the final measurement configuration.",
-            "In 1982, Scully and Drühl conceived the Quantum Eraser: if path information is recorded but subsequently erased such that it is fundamentally impossible to know the route, wave interference miraculously reappears!",
+            "In a quantum eraser, sorting detections by a complementary measurement on the path marker reveals complementary interference patterns. The combined detections still show no fringes.",
             "Four Crucial Quantum Truths:",
             "1. The particle never splits in half; each detection event registers a single, indivisible entity.",
             "2. Particles do not collide to create fringes; interference is purely single-particle self-superposition.",
             "3. The quantum observer does NOT require human consciousness; any irreversible physical recording in the environment causes decoherence.",
-            "4. Delayed choice does not alter past history; rather, quantum states remain indefinite until a terminal measurement occurs.",
+            "4. Delayed choice changes the correlations used to sort detections and leaves previously recorded events unchanged.",
         ],
         "figure": {
             "kind": "photo",

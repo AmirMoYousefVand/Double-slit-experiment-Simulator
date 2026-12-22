@@ -1,20 +1,12 @@
-# History Tab Images — Sources & Licenses
+# Educational image credits
 
-All images downloaded from Wikimedia Commons for classroom/educational use.
-The app never downloads at runtime; missing files render an offline placeholder.
+| Local image | Source and attribution | Terms |
+| --- | --- | --- |
+| `young_portrait.jpg` | [Thomas Young portrait](https://commons.wikimedia.org/wiki/File:Thomas_Young_(scientist).jpg), National Portrait Gallery NPG 1899D7714 via Wikimedia Commons | Public-domain portrait. Local copy may be resized. |
+| `fringes.jpg` | [2slits quantum](https://commons.wikimedia.org/wiki/File:2slits_quantum.jpg), Jean-Christophe BENOIST | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Local resized copy. |
+| `hitachi_buildup.jpg` | [Double-slit experiment results, Tonomura 2](https://commons.wikimedia.org/wiki/File:Double-slit_experiment_results_Tonomura_2.jpg), experiment by Dr. Akira Tonomura, Wikimedia Commons file credited to Belsazar | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Local resized copy. |
+| `c60.jpg` | [Buckminsterfullerene ball-and-stick model](https://commons.wikimedia.org/wiki/File:Buckminsterfullerene-perspective-3D-balls.png), Benjah-bmm27 | Public-domain dedication. Local JPEG conversion. |
+| `timeline-wavefronts.png`, `arago-schematic.png`, `photoelectric-schematic.png` | Educational diagrams prepared for this simulator with OpenAI Codex | Project artwork. |
 
-| File | Commons page | License |
-|------|--------------|---------|
-| `young_portrait.jpg` | https://commons.wikimedia.org/wiki/File:Thomas_Young_(scientist).jpg | Public domain (pre-1830 portrait) |
-| `fringes.jpg` | https://commons.wikimedia.org/wiki/File:2slits_quantum.jpg | Check Commons page for license before redistribution |
-| `hitachi_buildup.jpg` | https://commons.wikimedia.org/wiki/File:Double-slit_experiment_results_Tonomura_2.jpg | Tonomura et al. / Hitachi — fair-use for education; re-download via `python tools/fetch_history_images.py` |
-| `c60.jpg` | https://commons.wikimedia.org/wiki/File:Buckminsterfullerene-perspective-3D-balls.png | Check Commons page for license before redistribution |
-| `christiaan huygens wave theory of light.jpg` | User-provided (likely Wikimedia Commons) | Educational use — verify source before redistribution |
-| `Grimaldi_experiment_1.png` | User-provided (likely Wikimedia Commons) | Educational use — verify source before redistribution |
-| `Grimaldi_experiment_2.png` | User-provided (likely Wikimedia Commons) | Educational use — verify source before redistribution |
-| `Opticks-newton.jpg` | User-provided (likely Wikimedia Commons) | Educational use — verify source before redistribution |
-| `Arago spot, Poisson spot.png` | User-provided (likely Wikimedia Commons) | Educational use — verify source before redistribution |
-| `photo-electric.png` | User-provided (likely Wikimedia Commons) | Educational use — verify source before redistribution |
-
-If `hitachi_buildup.jpg` is missing (rate-limited download), the slide shows
-an offline placeholder card. Re-run the fetch script later to complete the set.
+The [Optica abstract on delayed-choice quantum erasure](https://opg.optica.org/abstract.cfm?origin=search&uri=eqec-1994-QWD3)
+describes recovery of fringes and complementary anti-fringes by correlating outcomes.

@@ -4,7 +4,7 @@ Downloads public-domain / CC-licensed history images for the classroom tab.
 Run once with internet access:  python tools/fetch_history_images.py
 Saves into assets/images/history/. The app never downloads at runtime —
 missing files render an offline placeholder instead.
-All files below are from Wikimedia Commons (public domain unless noted).
+See assets/images/history/CREDITS.md for the individual Wikimedia Commons terms.
 """
 
 import os

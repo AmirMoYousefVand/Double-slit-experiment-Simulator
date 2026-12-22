@@ -1,157 +1,64 @@
-# Thomas Young Double-Slit Experiment Simulator
+# Young Double-Slit Simulator
 
-[![GitHub Repository](https://img.shields.io/badge/GitHub-AmirMoYousefVand%2FDouble--slit--experiment--Simulator-181717?logo=github&logoColor=white)](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator)
-[![Latest Release](https://img.shields.io/github/v/release/AmirMoYousefVand/Double-slit-experiment-Simulator?label=release&logo=github)](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases)
+Explore optical interference and diffraction, then build the same pattern one simulated particle at a time.
 
-**Classical Wave Optics & Quantum Mechanics Dashboard**
+[Windows download](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/latest) · [Release notes](RELEASE_NOTES.md) · [فارسی](#راهنمای-فارسی) · [Issues](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/issues)
 
-A bilingual (English / فارسی) desktop laboratory that simulates Young's double-slit
-experiment from both viewpoints: the classical Fraunhofer wave-optics solution and the
-quantum wave-particle duality with live Monte Carlo detection — plus an interactive
-web presentation deck served by Flask.
+![Young Double-Slit Simulator desktop interface](docs/preview.png)
 
-[Readme فارسی](Readme_Fa.md)
+## Download and run
 
----
+1. Get [`Young_Double_Slit_Simulator.exe`](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/download/v1.4.0/Young_Double_Slit_Simulator.exe) from [Releases](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/latest).
+2. Run it on Windows x64. The standalone build includes its Python runtime.
+3. Switch languages from the window header, or open it from the [CFU laboratory](https://github.com/AmirMoYousefVand/Virtual-Physics-Laboratory).
 
 ## Features
 
-### Classical Wave Optics
-- Exact Fraunhofer double-slit intensity distribution `I(θ) = I₀ cos²(β) sinc²(α)`
-- **Spatial coherence pre-barrier (S₀)**: single-slit primary barrier placed before double slits S₁/S₂ converts spatial source into a point coherent emitter in both 2D schematic and 3D apparatus
-- **External optical slab (transparent plate)**: insert a thin film/plate of custom thickness `t` (0–50 µm) and refractive index `n_slab` in front of either slit, causing real-time phase shift `δ` and fringe displacement `Δy_shift = (n_slab - n)·t·L / (n·d)` across 1D profile, 2D screen, 3D CAD, and quantum hits
-- Live metrics: fringe spacing `Δy`, fringe shift `Δy_shift`, shifted fringe count `ΔN`, angular separation, maxima/minima angles, missing-order detection (`d/a` ratio)
-- Adjustable parameters: wavelength `λ` (380–780 nm), fringe spacing `Δy` (bidirectionally linked to λ via `Δy = λL/d` — moving either one updates the other live), slit separation `d`, slit width `a`, screen distance `L`, refractive index `n`, slab thickness `t`, slab index `n_slab`
-- 6 laboratory presets: He-Ne Red, Argon-Ion Green, Violet Diode, Sodium D-Line, Underwater, High-Diffraction
-- Physically accurate color rendering (Dan Bruton wavelength → sRGB mapping)
+- **Classical Fraunhofer optics** · Adjust wavelength, slit separation and width, detector distance, and a transparent plate.
+- **Quantum experiments** · Accumulate photon, electron, or C₆₀ detections and compare the pattern with which-way detection enabled.
+- **Interactive bench** · Move optical controls directly on the schematic and inspect the apparatus in its responsive 3D view.
+- **Teaching and export** · Use the analysis tabs, history and quiz. Export plots, CSV, Word reports, OBJ, and a lab archive.
 
-### Quantum Mechanics
-- Particle selector: **Photon**, **Electron**, **Buckyball C₆₀** with real de Broglie wavelengths
-- Kinetic energy / velocity controls in SI and eV units
-- **Which-way observer detector** — toggles decoherence from full coherent superposition (D = 0) to complete wavefunction collapse (D = 1), erasing the interference pattern
-- Vectorized Monte Carlo sampling that builds the detection histogram particle-by-particle, exactly like the historical buildup experiments
+English and Persian are available in the app, with a mirrored layout for Persian.
 
-### Views (7 tabs)
-| Tab | Description |
-|---|---|
-| 2D Screen | Detector screen — continuous spectral fringes (classical) or particle hit accumulation (quantum) |
-| 1D Profile | High-performance Matplotlib intensity profile with peak annotation |
-| Schematic | 2D optical-bench layout showing wavefronts and path difference `Δr` |
-| 3D Setup | Interactive 3D apparatus with mouse rotation and wheel zoom |
-| Calculations | Step-by-step symbolic derivations with live numerical substitution + Halliday & Resnick fundamentals card |
-| History | Animated classroom slide deck on Young's 1801 experiment + quiz |
-| Guide | Interactive software tutorial for every feature |
+## Run from source
 
-### Export Suite
-- **CSV** — 22-column scientific dataset
-- **DOCX** — laboratory report with native OMML editable equations
-- **OBJ/MTL** — 3D wavefront CAD model with 1024×512 screen texture
-- **PNG** — 300 DPI figures (profile, setup, screen, schematic, calculations)
-- **All-in-one ZIP** bundling every artifact above
+Use Python 3.11 or later on Windows.
 
-### Localization
-- Full English and Persian UI, with proper RTL rendering (Unicode RLM marks, Vazirmatn typography, `arabic-reshaper` + `python-bidi`)
-- Dark / light appearance themes
-
-### Web Presentation
-- Flask server hosting a responsive HTML5 slide deck with LaTeX math (MathJAX), interactive canvas visualizers, and a quiz
-
----
-
-## Requirements
-
-- Python **3.10+** (developed and tested on 3.11)
-- Tkinter (bundled with standard Python installs)
-
-## Installation
-
-```bash
-git clone https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator.git
-cd Double-slit-experiment-Simulator
-
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
-pip install -r requirements.txt
-```
-
-## Usage
-
-### Desktop GUI
-
-```bash
+```powershell
+python -m pip install -r requirements.txt
 python main.py
-```
-
-### Web presentation
-
-```bash
-python -m web.app
-# then open http://127.0.0.1:5055
-```
-
-### Test suite
-
-```bash
 python test_simulator.py
 ```
 
-The suite covers classical Fraunhofer analytics, missing-order detection, de Broglie
-wavelengths, observer-induced collapse, Monte Carlo throughput, colorimetry, all export
-formats, font registration, every view, bilingual string separation, and full GUI
-initialization.
+To generate the standalone executable, install PyInstaller and run `python -m PyInstaller --noconfirm Young_Double_Slit_Simulator.spec`. The build output is in `dist/`.
 
----
+## راهنمای فارسی
 
-## Project Structure
+<div dir="rtl" lang="fa">
 
-```
-├── main.py                  # GUI entry point
-├── config.py                # Physical constants (CODATA 2018), presets, UI config
-├── test_simulator.py        # Comprehensive verification suite
-├── physics/
-│   ├── classical_engine.py  # Fraunhofer wave-optics solver
-│   ├── quantum_engine.py    # Probability density, decoherence, Monte Carlo sampler
-│   └── particle_types.py    # Photon / Electron / Buckyball properties
-├── ui/
-│   ├── main_window.py       # CustomTkinter shell (sidebar + 7-tab view area)
-│   ├── components/          # Control, metrics and quantum panels
-│   ├── views/               # 2D, 1D, schematic, 3D, calculations, history, guide
-│   └── content/             # Slide deck & tutorial content
-├── utils/                   # Exports, localization, fonts, colors, stats
-├── web/                     # Flask presentation app (static + templates)
-├── assets/                  # Fonts (Vazirmatn, Space Grotesk) & historical images
-└── tools/                   # Asset download helpers
-```
+**شبیه‌ساز آزمایش دوشکاف یانگ**
 
-## Physics Reference
+تداخل و پراش نور را بررسی کنید و سپس الگو را با ثبت تک‌ذره‌ها بسازید.
 
-- Fraunhofer, F. (1821) — *Über die Entstehung der Farben*
-- Young, T. (1807) — *A Course of Lectures on Natural Philosophy*
-- de Broglie, L. (1924) — matter-wave hypothesis
-- Zehnder/Zourappan & Arndt et al. (1999) — wave interference of C₆₀ fullerenes
-- CODATA 2018 fundamental constants
+مدل کلاسیکی و کوانتومی، میز اپتیک قابل تنظیم، نمای سه‌بعدی، نمودار و محاسبات، تاریخچه و آزمون آموزشی، خروجی‌های CSV، Word و OBJ.
 
-## Release History
+فایل [`Young_Double_Slit_Simulator.exe`](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/releases/download/v1.4.0/Young_Double_Slit_Simulator.exe) را از Releases دریافت کنید و در ویندوز ۶۴ بیتی اجرا کنید. زبان از سربرگ برنامه تغییر می‌کند.
 
-### v1.3.0 (Fall 2026 / 1405)
-- **Zero Emojis**: Removed 100% of emojis across the interactive guide, history module, 3D setup, and export services; replaced with vector icons and clean badges.
-- **Unicode Directional Clean-Up**: Removed stray RLM control characters for pristine canvas typography.
-- **Observer Effect Visual Polish**: Cleaned Which-Way detector indicators and collapse banners.
-- **Standalone Windows Executable**: Bundled and published standalone `.exe` release.
+[راهنمای فارسی](Readme_Fa.md)
 
-### v1.2.0
-- Spatial Coherence Pre-Barrier ($S_0$) and external optical slab phase shift implementation.
+حقوق کد شبیه‌ساز برای امیرمحمد یوسف‌وند محفوظ است. شرایط استفاده از تصویرها در اعتباردهی هر تصویر ثبت شده است.
 
----
+</div>
 
-## Credits
+## License and credits
 
-Historical portrait and laboratory images credits are listed in
-[`assets/images/history/CREDITS.md`](assets/images/history/CREDITS.md).
+The simulator is © 2026 Amir Mohammad Yousefvand, all rights reserved. Historical illustrations retain their [individual terms and credits](assets/images/history/CREDITS.md). The bundled fonts use the SIL Open Font License 1.1. See [Vazirmatn](assets/fonts/Vazirmatn-OFL.txt) and [Space Grotesk](assets/fonts/SpaceGrotesk-OFL.txt).
 
-## License
 
-© 2026 — Created by **Amir Mohammad Yousefvand**. All rights reserved.
+## Contributors and contact
 
-Source code and releases: [github.com/AmirMoYousefVand/Double-slit-experiment-Simulator](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator)
+Maintainer · **Amir Mohammad Yousefvand**, Farhangian University, Shahid Bahonar Campus, Arak.
+Release engineering, interface refinements, verification and documentation assistance · **OpenAI Codex**.
+
+Use [GitHub Issues](https://github.com/AmirMoYousefVand/Double-slit-experiment-Simulator/issues) for bugs, questions, and feedback.
